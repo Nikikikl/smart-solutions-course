@@ -123,7 +123,7 @@ Iga liige lisab oma kinnituse ise pärast kokkuleppe päriselt läbilugemist.
 
 | Nimi | Kuupäev | Kinnitus |
 | :--- | :--- | :--- |
-| Nikita | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
+| Nikita | 23.10.26 | Läbi loetud ja kinnitatud |
 | Denys | 15.11.26 | Läbi loetud ja kinnitatud |
 | Raimo | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
 | Maksim | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
