@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Response, abort, jsonify, send_from_directory, stream_with_context
+from flask import Flask, Response, abort, jsonify, render_template, stream_with_context
 
 from .cameras import CameraSource, MockCamera, UsbCamera, UsbCameraConfig, XiaoCamera, XiaoCameraConfig
 from .cameras.xiao_camera import XiaoUsbCamera, XiaoUsbCameraConfig
@@ -53,7 +53,7 @@ def _source_or_404(registry: CameraRegistry, name: str) -> CameraSource:
 def create_camera_app(
     sources: Mapping[str, CameraSource], *, start_sources: bool = True
 ) -> Flask:
-    app = Flask(__name__, static_folder=None)
+    app = Flask(__name__, static_folder=None, template_folder=str(STATIC_DIR))
     registry = CameraRegistry(sources)
     app.extensions["camera_registry"] = registry
 
@@ -62,7 +62,7 @@ def create_camera_app(
 
     @app.get("/")
     def index() -> Any:
-        return send_from_directory(STATIC_DIR, "index.html")
+        return render_template("index.html", station=False)
 
     @app.get("/api/cameras")
     def camera_status() -> Any:

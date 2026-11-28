@@ -36,17 +36,64 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
   klapi ja UV olekumudel ning alarmisündmuste puhver. Testid kasutavad
   sünteetilisi andmeid, asendatud käsuvastuseid ja loogilisi väljundeid.
 - **Varasemad päriskatsed.** Lab 1-s joonistas MG400 tähti. Lab 2-s
-  kontrolliti 20.10 avalikku HTTPS-i, 06.11 ühe Atomi LCD-d kohaliku
-  HTTP kaudu ning 13.11 Atomi oleku- ja seadete päringuid telefoni
-  pääsupunktis ja eraldi dropleti SSH-ligipääsu. Need katsed käisid
-  varasemate laborite seadistuste kohta. [Lab 1 tõend](../lab1/docs/letters.md) ·
-  [Lab 2 seis](../lab2/README.md#praegune-seis-13112026).
+  joonistas MG400 15.11 avaliku postkontori kaudu tähe A. Samal päeval
+  kuvas jaam mõlema kaamera pilti ja Atom lõpetas mõlemad
+  `display_image` tööd olekuga `done / local_display`.
+  [Jaama sündmuslogi](../lab1/data/letter_events.csv) ·
+  [Lab 2 seis](../lab2/README.md#praegune-seis-15112026) ·
+  [Üldvaade](../lab2/docs/evidence/camera-table-2026-11-15.jpg) ·
+  [Tööriistavaade](../lab2/docs/evidence/camera-tool-2026-11-15.jpg).
 - **Ettevalmistus.** Aadressiplaani, marsruutide ja WireGuardi tööfailid,
   inventuurimall, ohutuskokkuleppe mustand ning mõõtemetoodika on olemas.
   Neljas mõõte-CSV-s on ainult päised. [Tööplaan](#tööplaan).
 - **Lab 3 päriskatsed.** Ruuteri ja tunneli seadistus, jaama ja kaamerate
   ligipääs, roboti katkestuskäitumine, 48 tunni seire ning klapi ja UV
   füüsiline juhtimine ootavad katseid. Lab 3 füüsilised tulemused on TODO.
+
+## Offline-ettevalmistus (29.11.2026)
+
+| Osa | Valmis võrguühenduseta | Järgmine kinnitus |
+|---|---|---|
+| Võrk | ASUS RT-BE58U aadressikandidaadid ja DHCP reserveeringud, muudetav skeem ja SVG, kolm WG profiili ning eralduse ja tagasipöörde plaan. | Kattuvuste kontroll ning ASUS-e sissetulev marsruut ja tagasitee. [Aadressiplaan](docs/network_plan.md) · [WireGuard](docs/wireguard/README.md) |
+| Jaam | Lab 2 kaameraleht, kaks näidisvoogu ja juhtimise paneel. Loopback vaikimisi, eraldi mTLS katserežiim. Brauseri näidistöö ja `StationAdapter` taasesitus läbivad sama SQLite'i lukku. | Telefoni, lähteaadressi ja liidese kontroll päris VPN-is. Päris kaamerad, ühine robotiühendus ja sõltumatu katkestuskaitse. [Jaam](private_station.py) · [Ohutus](docs/safety.md#jaama-simulatsioon-ja-füüsilise-juhtimise-värav) |
+| Atom | Ühise püsivara eraldi Lab 3 BENCH, RAM-i seaded ja klapi näidisimpulss. UV simulatsioon ja alarmi vabastus toimivad ainult nupult. Sünteetiline DA3 JSONL. | Tehase flash'i varundus, eraldi Atomil stendikatse, kooskõlastatud käsuleping ja füüsiline ohutusahel. [Atomi leht](docs/atom_page.md) |
+
+29.11 läbisid 23 seiretesti, 4 jaama testi ja 109 püsivara hostitesti.
+Koostusid `atoms3r_lab3_bench`, `atoms3r_normal`, `atoms3r` ja
+`atoms3r_health` esimeses offline-etapis. Jätkukontrollis läbisid
+8 jaama testi ja 165 seotud Lab 2 testi. Loopbackil läbis mTLS
+kliendisertifikaadi kontrolli. 390 px brauserivaates avanesid mõlemad
+vood samalt aadressilt ja operaatori nupud mahtusid ekraanile.
+DA3 täisimport, alarmi kõvera import ja kordusimport õnnestusid
+sünteetilise C++ salvestisega. Päris katsetulemuste väljad on ootel.
+
+### Kodune ettevalmistus seadmetega
+
+1. Inventeeri ASUS, toide, adapter ja kaabel. Varunda seaded ning kontrolli
+   LAN/WAN ja WireGuardi kandidaatvõrkude kattuvusi. Proovi esmalt ASUS-e
+   LAN-i ning jaama DHCP reserveeringut ilma robotita. [Aadressiplaan](docs/network_plan.md).
+2. Proovi volitatud eraldatud võrgus WireGuardi importi, sissetulevat
+   marsruuti ja tagasiteed. Kinnita telefonis lähteaadress, sertifikaadid,
+   mõlemad kaamerad, VPN-ita ligipääsukeeld ja reboot'i järel taastumine.
+   Dropleti muudatus vajab eraldi luba. [Privaatne HTTPS](docs/wireguard/README.md#privaatse-stationi-https).
+3. Tuvasta uus AtomS3R, tee tehase flash'i varukoopia ning kontrolli
+   partition-tabelit. Alles seejärel otsusta BENCH-i laadimine. Hoia
+   füüsilised täiturid lahti. [Atomi kontrolljärjestus](docs/atom_page.md#uus-atoms3r-kodusel-katsel).
+
+### Labori kinnitused
+
+1. Kinnita mõõtepaigutus, roboti algandmed, mõlema kaamera vaated ja
+   kohaliku vastutaja ning meeskonna ohutuskokkulepe.
+2. Kinnita ühise MG400 lüüsi omanik ja päris tagasiside. Ühenda Lab 1,
+   Lab 2 ja CAD-i juhtimisteed sama lüüsi taha ning tõkesta kõrvalteed.
+   Kontrolli enne kaugliikumist füüsilist hädastoppi, lauakaamera ja
+   heartbeat'i kadu ning ohutut taastumist. Tee VPN-ita ligipääsu- ja
+   marsruudikatse seisva robotiga. [Lab 4 lüüsi plaan](../lab4/docs/operator_lock.md).
+3. Kinnita Andmehõivega elektrilised piirid, vooluta klapp ja sõltumatu
+   UV väljalülitus. UV aktiveerimine toimub ainult kohapeal.
+4. Kogu kinnitatud katses 30 + 30 vajutust, kaameramõõdikud, kolm
+   katkestuskatset ja 48 tunni logi. [Ohutus](docs/safety.md) ·
+   [Mõõtemetoodika](docs/measurements.md).
 
 ## Tõendid ja tulemused
 
@@ -287,6 +334,31 @@ PlatformIO hostitestide käsk ning projekti eeldused on Lab 2 juhendis.
 [Hostitestide juhend](../lab2/firmware/README.md#ehitus-ja-hostitestid) ·
 [Mudel](../lab2/firmware/src/core/actuator_model.cpp).
 
+### Privaatse jaama näidis
+
+Käivita Lab 3 kaustast Pythoniga, milles on Lab 2 Flaski sõltuvused.
+Loo privaatne ajutine andmebaas. Terminal küsib eraldi operaatori ja
+vaatleja parooli. Leht avaneb ainult selle arvuti loopbackil.
+
+```sh
+PYTHONPATH=../lab2 python -B -m unittest discover -s tests_station -v
+lab3_demo=$(mktemp -d)
+PYTHONPATH=../lab2 python -B private_station.py --db "$lab3_demo/mock.sqlite3"
+```
+
+Ava `http://127.0.0.1:5003/` ja logi sisse kui `operator`. Terminalis
+kasuta `recover FENCE` näidisseisu avamiseks. Võta brauseris juhtimine,
+vaata terminalis `status` ning anna `permit JOB`. Käivita A-näidistöö
+viie sekundi jooksul. Katkestuse katses sulge aktiivne brauseriseanss
+ja vaata pärast 10 sekundi möödumist olekut `UNCERTAIN`. Uus töö
+eeldab kohalikku taastamist ja luba. `viewer` näeb pilte ja olekut.
+Postkontori rajaks kasuta jaama terminali käsku `postkontor JSON`, kus
+JSON on Lab 2 StationAdapteri lubatud sõnum. Ava töö `permit JOB` abil
+ja anna viie sekundi jooksul `dispatch JOB`. Näidistöö reserveeringu
+ajal tõrjub lüüs teise raja. Leht kasutab Lab 2 kaameravaadet ja mõlemad
+vood tulevad jaamaga samalt aadressilt. [Jaama testid](tests_station/test_private_station.py)
+· [Adapteri sõnumid](../lab2/src/models.py) · [Privaatse VPN-i režiim](docs/wireguard/README.md#privaatse-stationi-https).
+
 ## Kaitsmise juhend
 
 19.11.2026 kaitsmiseks valmista ette seitsmeminutiline ülevaade, mida
@@ -314,19 +386,23 @@ Kontrollitud lähteallikad: [README](../lab2/README.md),
 - Tarkvaraalus sisaldab Flask/SQLite postkontorit, lubatud `letter` ja
   `pick_place` töid, Atomi pollingut, station-adapterit ning USB/XIAO
   kaameraserverit. `pick_place` executor on mock.
-- 20.10.2026 on dokumenteeritud päris dropleti, avaliku HTTPS-i ja
-  autentitud lehe kontroll mobiilse andmesidega; need pole Lab 3 VPN-testid.
-- Atomi lokaalne autentitud polling, reboot-püsivus ja Wi-Fi recovery on
-  varasemate kuupäevadega dokumenteeritud. 23.10 HEALTH_ONLY kinnitas Wi-Fi
-  ja TLS-i, kuid HTTP/JSON ebaõnnestus; production-polling on TODO.
-- XIAO diagnostiline USB JPEG teises kursuses ei kinnita Smart Solutions
-  Wi-Fi firmware upload'i ega HTTP snapshot'i station'is.
-- Mõlemad füüsilised kaamerad station'i lehel, kogu laua vaade, kaitstud
-  LAN-ligipääs, station'i integreerimine ja MG400 tervikahel on TODO.
-  Eraldi kaameraserveri vaikebind on loopback ja autentimine puudub;
-  seda ei avata VPN/LAN-i enne kohaliku ligipääsupiiri otsust.
-- Kaamera- ja juhtimislatentsuse lähteväärtused ning iga liikme isiklik
-  ohutuskinnitus tuleb võtta ainult kinnitatud Lab 2 tõenditest; puuduv jääb TODO.
+- Lab 2 avaliku ahela kolm Wi-Fi katkestust lasid kohapeal vastuvõetud
+  tähtedel lõpuni joosta. Lab 3 eraldi otsejuhtimise katkestuskatse on
+  ootel. [Lab 2 katkestuse video](../lab2/docs/evidence/connection-loss-letter-c-2026-11-15.mp4).
+- Postkontori 30 + 30 katse keskmised olid 4,6 s ja 6,7 s vastavalt
+  1 s ja 10 s polling'ule. Kohalik kahe kaameraga katse andis
+  keskmiseks 247 ms ja maksimumiks 257 ms. Kaamera ja juhtimise katsed
+  kasutasid Lab 2 meetodeid. [1 s CSV](../lab2/docs/latency_poll_fast.csv) ·
+  [10 s CSV](../lab2/docs/latency_poll_slow.csv) ·
+  [Kohalik juhtimine](../lab2/docs/control_latency_cameras.csv) ·
+  [Kaameramõõdikud](../lab2/docs/camera_metrics.csv).
+- 15.11 töötasid Verbatimi USB lauakaamera ja XIAO USB-jada
+  tööriistakaamera kohalikul lehel. Taaskasuta seda vaadet.
+  Hubi kaamerapaneel annab eeskuju samalt aadressilt laadimiseks.
+  Hubi brauseri veebikaamera loeb brauseri enda kaamerat, seega
+  telefoni vaade kasutab jaama kaameraserveri vooge.
+  [Lab 2 kaamerakatsed](../lab2/README.md#3-kaamerad-ja-atomi-leht) ·
+  [MG400 Station Hub](https://github.com/Dennel04/3d-printing-course/tree/main/3d-print/hub).
 
 ### Andmehõive Lab 3
 
@@ -413,6 +489,22 @@ kirjeldust. Codex täpsustas Atomi lehe plaanis, mõõtemetoodikas ja README-s
 mudeli, sündmuste puhvri ja VPN-logija seisu ning testide ulatust.
 Mõlema viidatud commiti autoriks on GitHubis märgitud `Nikikikl`.
 Riistvara integreerimine ja päris VPN-seire on TODO.
+
+**29.11.2026, võrguühenduseta ettevalmistus**
+
+Codex lisas ASUS-e ja WireGuardi kandidaatplaani, Lab 2 komponentidel
+põhineva jaama simulatsiooni ning ühise Atomi püsivara Lab 3 BENCH-i.
+Tõenditeks on kohalikud testid ja koosted. Seadmete tuvastus ja varundus,
+VPN, füüsiline ohutusahel ning laborimõõtmised on ootel.
+
+**29.11.2026, jaama ligipääsu ja mock-lüüsi jätkukontroll**
+
+Codex sidus Lab 2 kaameravaate privaatse jaamaga ning kontrollis
+loopbackil mTLS-i ja mobiilivaadet. Brauseri näidistöö ja
+postkontori taasesitus kasutasid sama operaatorilukku. Lauakaamera
+ning heartbeat'i kadu ja taaskäivitus nõudsid uut kohalikku luba.
+DA3 algne importija töötles sünteetilise kõvera, pildi ja alarmi.
+Seadmete ja päris katkestuskaitse katsed on ootel.
 
 ### Väljundid ja tulemused
 

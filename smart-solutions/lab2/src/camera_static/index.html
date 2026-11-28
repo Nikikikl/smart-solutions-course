@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lab 2 kohalikud kaamerad</title>
+  <title>{{ "Lab 3 privaatne jaam" if station else "Lab 2 kohalikud kaamerad" }}</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; background: #101418; color: #edf2f7; }
@@ -18,12 +18,42 @@
     dd { margin: 0; font-variant-numeric: tabular-nums; }
     .available { color: #61d095; }
     .unavailable { color: #ff8a80; }
+    {% if station %}
+    .controls { padding: 16px; margin-bottom: 20px; border-color: #6b9af2; }
+    .controls h2 { margin: 0 0 8px; }
+    .controls output { font-weight: 600; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .actions button { min-height: 44px; padding: 8px 14px; border-radius: 6px; font: inherit; }
+    .actions button:disabled { opacity: .6; }
+    @media (max-width: 480px) {
+      main { padding: 12px; }
+      .actions button { flex: 1 1 100%; }
+    }
+    {% endif %}
   </style>
 </head>
 <body>
 <main>
+  {% if station %}
+  <h1>Lab 3 privaatne jaam</h1>
+  <p class="notice">Simulatsioon. Mõlemad kaamerad ja töö A kasutavad näidisandmeid.</p>
+  <section class="controls" aria-labelledby="control-title">
+    <h2 id="control-title">Juhtimise olek</h2>
+    <output id="station-state" aria-live="polite">Olek laadib.</output>
+    {% if operator %}
+    <div class="actions">
+      <button data-action="reserve" disabled>Võta juhtimine</button>
+      <button data-action="start" disabled>Käivita näidistöö A</button>
+      <button data-action="finish" disabled>Kinnita näidistöö lõpp</button>
+      <button data-action="stop" disabled>Katkesta simulatsioon</button>
+    </div>
+    <p class="notice">Kohalik vastutaja annab loa ja taastab seisu jaama terminalis.</p>
+    {% endif %}
+  </section>
+  {% else %}
   <h1>Lab 2 kaameravaade</h1>
   <p class="notice">See leht töötab ainult station-arvutis. Kaamerapilti ei saadeta dropletisse.</p>
+  {% endif %}
   <div class="grid">
     <section>
       <h2>Table camera</h2>
@@ -69,5 +99,77 @@
   refresh();
   setInterval(refresh, 1000);
 </script>
+{% if station %}
+<script>
+  (() => {
+    const state = document.getElementById("station-state");
+    const tableImage = document.getElementById("table-image");
+    const buttons = [...document.querySelectorAll("[data-action]")];
+    let current, pending = false, viewLost = false, error = "";
+
+    function render() {
+      const reserved = current?.job && current.state === "RESERVED";
+      const active = current?.job && current.state === "ACTIVE";
+      const tableVisible = current?.table_camera_fresh && tableImage.naturalWidth > 0 && !viewLost;
+      const allowed = {
+        reserve: tableVisible && current.state === "FREE",
+        start: reserved && current.permit && tableVisible,
+        finish: active && tableVisible,
+        stop: reserved || active
+      };
+      buttons.forEach(button => { button.disabled = pending || !allowed[button.dataset.action]; });
+      const status = current
+        ? [current.state, current.reason, tableVisible ? "" : "Lauakaamera kuva puudub"].filter(Boolean).join(" · ")
+        : "Jaam pole kättesaadav.";
+      const message = error ? `${status} (${error})` : status;
+      if (state.textContent !== message) state.textContent = message;
+    }
+
+    async function update(action) {
+      if (pending) return;
+      pending = true;
+      render();
+      try {
+        if (current?.job && ["RESERVED", "ACTIVE"].includes(current.state)) {
+          if (!tableImage.naturalWidth) viewLost = true;
+          action = viewLost ? "camera-lost" : (action || "heartbeat");
+        }
+        if (action) {
+          const result = await fetch("/api/control/" + action, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-Lab3-Request": "1"},
+            body: JSON.stringify({job: action === "reserve" ? null : current.job, ticket: current.ticket})
+          });
+          if (!result.ok) {
+            const detail = await result.json().catch(() => ({}));
+            throw new Error(detail.error || String(result.status));
+          }
+        }
+        error = "";
+      } catch (e) {
+        error = e.message;
+      }
+      try {
+        const result = await fetch("/api/control", {cache: "no-store"});
+        current = result.ok ? await result.json() : null;
+        if (current && !current.job) viewLost = false;
+      } catch {
+        current = null;
+      } finally {
+        pending = false;
+        render();
+      }
+    }
+
+    tableImage.addEventListener("error", () => {
+      if (current?.job) viewLost = true;
+      update();
+    });
+    buttons.forEach(button => button.addEventListener("click", () => update(button.dataset.action)));
+    update();
+    setInterval(update, 2000);
+  })();
+</script>
+{% endif %}
 </body>
 </html>

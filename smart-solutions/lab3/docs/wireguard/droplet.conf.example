@@ -1,0 +1,14 @@
+# Candidate only. Replace every angle-bracket value outside the repository.
+[Interface]
+Address = 10.77.31.1/32
+ListenPort = <APPROVED_UDP_PORT>
+PrivateKey = <DROPLET_LOCAL_PRIVATE_KEY>
+
+# ASUS or the independently reviewed station fallback.
+[Peer]
+PublicKey = <ASUS_PUBLIC_KEY>
+AllowedIPs = 10.77.31.2/32, 192.168.1.20/32
+
+[Peer]
+PublicKey = <PHONE_PUBLIC_KEY>
+AllowedIPs = 10.77.31.3/32

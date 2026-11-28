@@ -28,6 +28,7 @@ class State(str, Enum):
 class Incident(str, Enum):
     OWNER_CRASH = "owner_crash"
     CONNECTION_LOST = "connection_lost"
+    TABLE_CAMERA_LOST = "table_camera_lost"
     UNKNOWN_RESULT = "unknown_result"
     COMMAND_FAILED = "command_failed"
 

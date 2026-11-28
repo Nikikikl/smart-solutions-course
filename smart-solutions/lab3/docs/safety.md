@@ -60,6 +60,34 @@ taastumine ei anna automaatselt luba liikumist jätkata.
 
 Need on tühjad katseväljad, mitte tehtud katsed.
 
+## Jaama simulatsioon ja füüsilise juhtimise värav
+
+[Privaatne jaam](../private_station.py) ühendab brauseri mock-töö ja
+Atomilt tuleva postkontoritöö taasesituse ühe lüüsi ja
+`OwnershipModel`-iga. Kohalik taasesitus kasutab olemasolevat
+`StationAdapter`-it. Postkontor ei kutsu jaama HTTP-liidese kaudu.
+Ühe tee reserveering või aktiivne töö tõrjub teise tee. Brauseri
+käsk vajab ühekordset piletit ja mõlemad teed vajavad tööga seotud
+kohalikku luba. Protsessilukk kaitseb üht kokkulepitud andmebaasiteed.
+
+Südamelöögi aegumine või lauakaamera puuduv või üle ühe sekundi vana
+kaader viib töö olekusse `UNCERTAIN` ja tühistab saatmata taasesituse.
+Brauseri lauavoo veateade katkestab selle seansi töö. Püsiva pildi
+värskuse kinnitamine telefoni ekraanil jääb vastuvõtukatsesse.
+Tööriistakaamera pilt ei anna juhtimisluba. Pärast vea tuvastamist või
+rakenduse taaskäivitamist vajab uus töö kohalikku taastamist ja uut
+tööluba. Praegused ajapiirid kehtivad simulatsioonile.
+
+Päris töö eeldab ühist MG400 lüüsi kõigi juhtimisradade jaoks,
+kontrollitud seisu ja tagasisidet, sõltumatut katkestuskaitset ning
+ohutu seisaku tagasisidet ja kohapealset taastamist enne uut luba.
+Lab 2 [motion_watch](../../lab2/src/motion_watch.py) leiab esimest
+liikumist mõõteandmetes. See ei kinnita seiskumist, tühja järjekorda
+ega väljundite ohutust. Kuni eraldi katsed on tehtud,
+käitab Lab 3 leht ainult näidistööd. Juhtimisloa aegumine ei taga,
+et kontrollerile varem saadetud liikumine seiskub.
+[Operaatoriluku kavand](../../lab4/docs/operator_lock.md).
+
 ## MG400 füüsiline kaitsemehhanism
 
 Õppejõu kirjeldatud kaldseinaga aluse kaitsemehhanismi rakendumisel

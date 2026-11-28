@@ -1,0 +1,9 @@
+# Candidate split tunnel. Confirm how the phone selects overlapping routes.
+[Interface]
+Address = 10.77.31.3/32
+PrivateKey = <PHONE_LOCAL_PRIVATE_KEY>
+
+[Peer]
+PublicKey = <DROPLET_PUBLIC_KEY>
+Endpoint = <VERIFIED_DROPLET_HOST>:<APPROVED_UDP_PORT>
+AllowedIPs = 192.168.1.20/32

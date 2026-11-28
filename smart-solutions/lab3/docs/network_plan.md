@@ -35,5 +35,29 @@ kasutamist kontrollitav lähteinfo, mitte meeskonna lõpliku Lab 3 võrgu tõend
 - Station'i kaitstud LAN/VPN-ligipääs ja XIAO IP-ligipääs: TODO
 - Lab 1 ja Lab 2 funktsioonide kontroll pärast võrgu vahetust: TODO
 
-Aadressiplaan on meeskonna otsus; selles ettevalmistuses seda ei valita.
-VPN-i üksikasjad on [WireGuardi plaanis](wireguard/README.md).
+## ASUS RT-BE58U katseplaan
+
+Allolevad aadressid on **kandidaadid**. Enne importi kontrolli ASUS-e
+LAN/WAN võrku, dropleti ja telefoni marsruute ning olemasolevaid VPN-e.
+Kui võrgud kattuvad, vali vaba võrk ja uuenda koos skeemi, reserveeringuid,
+AllowedIPs-i ja tulemüüri. Säilita roboti lähteaadress ainult pärast
+kohapealset kinnitust. ASUS-e WAN saab aadressi ülesvoolu võrgust.
+
+| Liides | Kandidaat | Määramine |
+|---|---|---|
+| ASUS LAN | `192.168.1.1/24` | Ruuteri LAN. DHCP vahemik `192.168.1.20–192.168.1.199`. |
+| MG400 | `192.168.1.6/24` | Õppejõu lähteaadress, staatiline ja DHCP-vahemikust väljas. |
+| Jaam | `192.168.1.20/24` | Reserveeri kasutatava Etherneti adapteri MAC-ile. |
+| AtomS3R | `192.168.1.21/24` | Reserveeri kasutatava STA-liidese MAC-ile. BENCH-i isoleeritud AP ei kasuta seda aadressi. |
+| XIAO IP-kaamera, kui kasutame IP-varianti | `192.168.1.22/24` | Reserveeri STA MAC-ile pärast valikut. Lab 2 USB-jada variandil IP-aadressi vaja pole. |
+| Lauakaamera | USB jaama | IP-aadressi vaja pole. |
+| Droplet / ASUS / telefon | `10.77.31.1/32`, `10.77.31.2/32`, `10.77.31.3/32` | WireGuardi kandidaadid. Avalik endpoint võetakse kinnitatud teenuseandmetest. |
+
+MAC-e ja WAN-i tegelikke andmeid kinnita kohapeal. Vaheta ASUS-e
+vaikimisi admin-parool, hoia haldus LAN-is ja jäta WAN-i pordisuunamised
+suletuks. Jaama test-HTTPS-i kandidaatport on `8443/tcp`.
+[WireGuardi profiilid](wireguard/README.md) · [Marsruudid](routing.md).
+
+![Kavandatud Lab 3 võrguühendused](network.svg)
+
+[Muudetav draw.io fail](network.drawio).

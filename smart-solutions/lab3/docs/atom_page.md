@@ -1,7 +1,8 @@
 # Lab 3 olemasoleva Atomi lehe laienduse plaan
 
 Kasutatakse olemasolevat AtomS3 seadete/testide lehte; uut lehte ei looda.
-Klapi ja UV seaded ning testinupud Atomi lehel on TODO.
+Klapi ja UV seaded ning klapi näidisimpulss on Lab 3 BENCH-i
+olemasoleva Atomi lehe jaotises. Füüsiline juhtimine on TODO.
 
 **TODO — lõplik käsuleping ja riistvaraliides tuleb Andmehõive Lab 3-ga kokku leppida.**
 
@@ -17,12 +18,21 @@ alarmiluku jaoks ning sündmuste puhvri. 19 mudelitesti ja 13 sündmuste
 testi läksid läbi. [Andmehõive Lab 3 lähtekoodi kirjeldus](https://github.com/Dennel04/data-acquisition-course/blob/b4b6a08aafc643e2345c66a2168da18e135640b3/data-acquisition/lab3/src/README.md#olemasolev-tarkvaramudel)
 viitab samale mudelile ja testidele.
 
-Atomi kasutajaliidese käsud `dispense`, `uv` ja `clear` on TODO. Töötavat
-Lab 3 püsivara pole kinnitatud. GPIO, relee, katkestusrutiini (ISR) ja
-LED-draiveri ühendamine ning automaatse riistvaralise väljalülituse kontroll
-on TODO. Mudelitestid katavad loogilisi väljundeid. Klapi vooluta olek,
-sõltumatu füüsiline UV-blokeering ja UV ohutu kohalik käivitus tuleb päris
-seadmel kinnitada.
+Keskkond `atoms3r_lab3_bench` jätab Lab 2 keskkonnad eraldi.
+Olemasolev kaitstud AP ja NVS-i blokeering jäävad kehtima. Veebis saab
+muuta ainult RAM-is hoitavaid kestusi ning käivitada ühe sünteetilise
+klapiimpulsi. Vahemik 10–1000 ms on simulatsiooni seadistus ja füüsilised
+piirid on TODO. Korduv operatsiooni ID või vana `boot_id` lükatakse tagasi.
+LCD ja veeb kuvavad loogilise oleku. Pärast käivitust või alarmi on vaja
+värsket Atomi nupu vabastamist ja vajutust. Vabas olekus käivitab uus
+kohalik vajutus UV simulatsiooni. HTTP, USB ja VPN kaudu puuduvad UV
+käivitus ja alarmi vabastus. [BENCH-i mudel](../../lab2/firmware/include/actuator_bench.h)
+· [Platvormi seadistus](../../lab2/firmware/platformio.ini).
+
+GPIO, relee, ISR, LED-draiver, sõltumatu väljalülitus ja ohutu vooluta
+olek vajavad päris riistvara kontrolli. BENCH-i väljundid on muutujad.
+Sünteetiline taimer töötab põhitsüklis ja alarmi tee on testitav
+hostis. Füüsilise komparaatori adapter puudub.
 
 ## Klapp
 
@@ -53,6 +63,110 @@ Päris ohutu oleku mõõtmine: TODO.
 Võrguasukohta või VPN-i kuulumist ei loeta kohaloleku tõendiks.
 Kohaliku lubamise mehhanism kooskõlastatakse enne Atomi juhtliidese teostamist;
 seni UV kasutamist ei lubata.
+
+## Andmehõive liidese näidis
+
+Arvuti saadab USB kaudu ühe JSON-objekti rea kohta. BENCH toetab
+ainult `dispense` käsku ja nõuab oma käivitusel loodud `boot_id`-d.
+Operatsiooni ID on positiivne uint64 kümnendstring. Klapi ja UV
+loogilised toimingud kasutavad sama kasvavat jada. Järgmine vaba ID
+ja `boot_id` on `GET /lab3/state` vastuses.
+
+```json
+{"cmd":"dispense","boot_id":"CURRENT_BENCH_BOOT_ID","operation_id":"1","ms":20}
+```
+
+Salvestaja valib kindla `(boot_id, operation_id)` JSONL-read
+(`dispense_start` koos `pulse_ms`-iga, `dispense_end`, `sample` ja
+häire korral `alarm`, mille põhjus on `why`). `t_ms` on uint32.
+`sample` sisaldab `seq`, `adc`, `missed` ja `config`. BENCH märgib
+iga rea `source_kind=synthetic`. `adc=1024` ja 10 ms ajatabel
+on korduskatse andmed. Filtreeri muu logi ja teiste operatsioonide
+read. `drop_id` määratakse arvutis Andmehõive impordil.
+Päris ADC ajastus, kalibratsioon, `empty` alarm ja transpordi
+vastuvõtukinnitused on kooskõlastamisel. [Avaldatud DA3 ettepanek](https://github.com/Dennel04/data-acquisition-course/blob/da24512aca82d6ce10490688c216ad21805c63ec/data-acquisition/lab3/src/README.md)
+· [JSONL kood](../../lab2/firmware/include/lab3_bench_protocol.h).
+
+DA3 algne importija võttis vastu C++ BENCH-i JSONL-i. Täisimport
+kasutas sünteetilist pilti ja skaalapilti ning koostas kontuuri,
+kõvera ja kandidaattabelid. Alarmi kõvera import säilitas `alarm.why`.
+Kordusimport andis samad kandidaattabelid ja uint64 maksimaalne ID
+säilis täpselt. Kõik katsefailid olid ajutises kaustas.
+
+## Uus AtomS3R kodusel katsel
+
+1. Hoia ühendatud ainult uus seade, ilma klapi, UV, relee ja anduriteta.
+   Võrdle macOS-is `ls /dev/cu.*` väljundit enne ühendamist ja
+   pärast ühendamist. Tuvasta uus port ning võrdle silti. Salvesta MAC, flash'i maht ja
+   turbeolek privaatselt. Järgmised käsud on hilisemaks kohalikuks
+   kasutamiseks PlatformIO esptool 4.11 keskkonnas. Kasuta kinnitatud
+   USB porti ja sisesta päris tee muutujasse `ATOM_PORT`.
+2. Kui turbeolek lubab lugemist, hoia täielik varukoopia kinnises
+   kaustas väljaspool repot. Kontrolli, et maht vastab tuvastatud flash'ile,
+   ja salvesta räsi. Kui lugemine on keelatud, peata üleminek.
+3. Kontrolli varukoopia partition-tabelit. `0x8000` on ainult kontrollitav
+   kandidaat. Kui parser ei tuvasta tabelit või suurus ei sobi,
+   kinnita tehase paigutus enne mistahes kirjutamist.
+4. Lõpeta eeltöö, kui turvakontroll näitab secure boot'i, välgu
+   krüptimist, piiratud allalaadimisrežiimi või oodatust erinevat
+   riistvara ja paigutust. Kinnita taastamisviis enne kirjutamist.
+
+```sh
+umask 077
+PIOT_PY="$HOME/.platformio/penv/bin/python"
+ESPTOOL="$HOME/.platformio/packages/tool-esptoolpy/esptool.py"
+PART_TOOL="$HOME/.platformio/packages/framework-arduinoespressif32/tools/gen_esp32part.py"
+: "${ATOM_PORT:?Määra kontrollitud USB port}"
+"$PIOT_PY" "$ESPTOOL" --chip esp32s3 --port "$ATOM_PORT" flash_id
+"$PIOT_PY" "$ESPTOOL" --chip esp32s3 --port "$ATOM_PORT" read_mac
+"$PIOT_PY" "$ESPTOOL" --chip esp32s3 --port "$ATOM_PORT" get_security_info
+```
+
+Vaata seadme identiteet ja turvaseaded üle. Jätka varukoopiaga samas
+terminalis ainult siis, kui lugemine on lubatud.
+
+```sh
+Backup=$(mktemp -d)
+"$PIOT_PY" "$ESPTOOL" --chip esp32s3 --port "$ATOM_PORT" read_flash 0 ALL "$Backup/factory.bin"
+wc -c < "$Backup/factory.bin"
+shasum -a 256 "$Backup/factory.bin" > "$Backup/factory.sha256"
+dd if="$Backup/factory.bin" of="$Backup/partition.bin" bs=4096 skip=8 count=1
+"$PIOT_PY" "$PART_TOOL" --offset 0x8000 "$Backup/partition.bin" "$Backup/partition.csv"
+shasum -a 256 -c "$Backup/factory.sha256"
+```
+
+### BENCH-i hilisem laadimine ja vastuvõtt
+
+1. Võrdle `factory.bin` mahtu `flash_id` väljundiga. Veendu, et
+   varukoopia ja räsi on alles. Hoia ajutine kaust privaatsena või
+   tõsta failid kinnitatud privaatsesse varukoopiasse.
+2. Ava [ühine PlatformIO projekt](../../lab2/firmware/README.md).
+   Ehita ainult allolev keskkond. Loe koostatud partitsioonitabel ja
+   kontrolli pildi ning seadme sobivust. Enne kirjutamist kinnita
+   allalaadimisrežiimi port uuesti. See võib pärast resetti muutuda.
+
+```sh
+cd smart-solutions/lab2/firmware
+pio run -e atoms3r_lab3_bench
+"$PIOT_PY" "$PART_TOOL" --offset 0x8000 .pio/build/atoms3r_lab3_bench/partitions.bin
+```
+
+Seadme, varukoopia ja loa kinnitamise järel käivita eraldi laadimiskäsk.
+
+```sh
+pio run -e atoms3r_lab3_bench -t upload --upload-port "$ATOM_PORT"
+```
+
+3. Kinnita LCD-l BENCH, isoleeritud kaitstud AP ja algolek
+   `BOOT_BLOCKED`. Pärast laadimist vali uuesti rakenduse USB-port.
+   Kasuta olemasolevat Atomi avalehte ja loe `GET /lab3/state`.
+   Kinnita `physical_outputs: false` ning uus `boot_id`.
+4. Katseta hoitud käivitusnuppu ja uut vabastust-vajutust. Proovi
+   lubatud kestusega üht klapi näidisimpulssi ning korduvat ja vana
+   `boot_id`-ga käsku. Kontrolli UV näidistaimerit kohaliku nupuga ning
+   kinnita, et HTTP/USB kaudu UV käivitust ega alarmi vabastust pole.
+   Tõrke korral peata katse ja säilita logi. Otse GPIO kontroll on
+   järgmine füüsilise ahela eraldi etapp.
 
 ## Tulevase kontrolli väljad
 

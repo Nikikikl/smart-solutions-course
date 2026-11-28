@@ -12,9 +12,15 @@
 
 #include "bench_runtime.h"
 #include "pressure_model.h"
+#if defined(LAB3_ACTUATOR_BENCH)
+#include "lab3_bench_runtime.h"
+#endif
 
 namespace {
 WebServer server(80);
+#if defined(LAB3_ACTUATOR_BENCH)
+lab3::BenchRuntime actuatorBench;
+#endif
 bool ready = false;
 const pressure::Calibration calibration{};  // RAM only, never loaded from NVS
 
@@ -127,6 +133,9 @@ struct LocalIo {
     M5.Display.println("AP failed; STOP");
   }
   void localServer() {
+#if defined(LAB3_ACTUATOR_BENCH)
+    actuatorBench.begin(server);
+#endif
     server.onNotFound([this]() {
       bench::request(server.method() == HTTP_GET, server.method() == HTTP_POST,
                      server.uri().c_str(), *this);
@@ -135,7 +144,15 @@ struct LocalIo {
     Serial.println("# BENCH protected local AP ready; NVS blocked");
   }
   void serveLocal() { server.handleClient(); }
-  void page() { server.send_P(200, "text/html; charset=utf-8", kPage); }
+  void page() {
+#if defined(LAB3_ACTUATOR_BENCH)
+    String html(FPSTR(kPage));
+    html.replace("</body>", String(lab3::BenchRuntime::panel()) + "</body>");
+    server.send(200, "text/html; charset=utf-8", html);
+#else
+    server.send_P(200, "text/html; charset=utf-8", kPage);
+#endif
+  }
   void settings() {
     server.send(200, "application/json",
                 "{\"bench_mode\":true,\"read_only\":true,\"stored_settings_loaded\":false,"
@@ -178,6 +195,9 @@ LocalIo io;
 void setup() { ready = bench::start(io); }
 void loop() {
   M5.update();
+#if defined(LAB3_ACTUATOR_BENCH)
+  if (ready) actuatorBench.tick(M5.BtnA.isPressed());
+#endif
   bench::tick(ready, io);
   delay(2);
 }

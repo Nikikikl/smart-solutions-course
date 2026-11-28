@@ -99,6 +99,14 @@ läksid läbi sünteetiliste andmete ja asendatud käsuvastustega.
 Logijat pole päris dropletil käivitatud. 48 tunni VPN-logi puudub ja
 `tunnel_48h.csv` sisaldab ainult päist. Tunneli tegelik kättesaadavus on TODO.
 
+Kui katseaken, seiresiht ja ligipääs on kinnitatud, kasuta
+[seire käivitamise juhendit](wireguard/README.md#48-tunni-seire-pärast-loa-saamist).
+Säilita päris logi ja selle olekufail ühes privaatses kaustas. Lab 2
+latentsuse ja kaamera toorandmed kirjeldavad varasemat seadistust.
+Lab 3 võrdlusse lähevad sama meetodiga kogutud ja viidatud tulemused.
+BENCH-i ADC näidiskoodid ning Stationi näidiskaamera pildid jäävad
+sünteetiliseks ja ametlikesse mõõtesarjadesse ei kuulu.
+
 ## VPN-i kadumine liikumise ajal
 
 Kolme füüsilise katse väljad ning eeltingimused on

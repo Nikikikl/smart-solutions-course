@@ -19,3 +19,17 @@ Lab 2 dokumenteeritud droplet ei kinnita veel WireGuardi valmidust.
 Lõplikud kogused, ostuvajadused ja põhjendused: TODO pärast inventuuri.
 [Ühine tellimistabel](https://moodle.ut.ee/mod/url/view.php?id=1535601):
 TODO — meeskond kinnitab vajalikud read enne tähtaega.
+
+## 29.11.2026 lähteinfo järgmiseks inventuuriks
+
+| Ese | Tööks arvestatud | Enne kasutamist kontrollida |
+|---|---|---|
+| ASUS RT-BE58U | Üks ruuter ja toide | Tegelik püsivara, LAN/WAN kattuvus, VPN Fusioni sisse- ja tagasitee. |
+| Uus AtomS3R ja andmesidekaabel | Üks eraldi tehasepüsivaraga seade | USB-identiteet, flash'i maht, partitsioonid ja loetav varukoopia. |
+| MacBook M2 ja telefon | Jaama ning mobiilse kliendi kandidaat | Etherneti adapter, vajalikud LAN-kaablid, telefoni andmemaht. |
+| Droplet | Varasema Lab 2 serveri kasutamise plaan | Eraldi kasutusluba, endpoint, varundus, isoleerimine ja tagasipööre. |
+| MG400, laua- ja tööriistakaamera | Vajalikud laborikatsel | Saadavus, ühendusviis, mõlema vaate sobivus ja füüsiline hädastopp. |
+| Klapp ja UV-ahel | Andmehõive ja CAD sõltuvus | Elektriline sobivus ning sõltumatu väljalülitus enne ühendamist. |
+
+Need on ettevalmistuse lähteandmed. Tellimuse tegelikud read,
+kättesaamine ja ühendusvalmidus on TODO.

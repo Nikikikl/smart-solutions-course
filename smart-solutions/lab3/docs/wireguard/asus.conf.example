@@ -1,0 +1,10 @@
+# Candidate VPN Fusion import. Verify inbound LAN routing and return traffic.
+[Interface]
+Address = 10.77.31.2/32
+PrivateKey = <ASUS_LOCAL_PRIVATE_KEY>
+
+[Peer]
+PublicKey = <DROPLET_PUBLIC_KEY>
+Endpoint = <VERIFIED_DROPLET_HOST>:<APPROVED_UDP_PORT>
+AllowedIPs = 10.77.31.1/32, 10.77.31.3/32
+PersistentKeepalive = 25
