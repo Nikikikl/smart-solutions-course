@@ -6,6 +6,16 @@
 | 3D printimine ja CAD `65747f15f03cb69d176a021d0ccf328f46e56d20` | Paigutus, nihked, detailide versioonid, vahetuslogi ja Station Hub. [Lab 4](https://github.com/Dennel04/3d-printing-course/blob/65747f15f03cb69d176a021d0ccf328f46e56d20/3d-print/lab4/README.md) · [Integratsioon ja vahetuslogi](https://github.com/Dennel04/3d-printing-course/blob/65747f15f03cb69d176a021d0ccf328f46e56d20/3d-print/lab4/docs/integration.md) |
 | Nutikad Lahendused, GitHubi `main` `3d3743326901ca48b8f9d1868fce8b4ed3d90f69` | 15.11 avaliku ahela ja kahe kaamera tõendid, Lab 1 jaam ning Lab 3 ühenduse plaan. [Lab 2 tõendid](https://github.com/Dennel04/smart-solutions-course/blob/3d3743326901ca48b8f9d1868fce8b4ed3d90f69/smart-solutions/lab2/README.md#praegune-seis-15112026) · [Lab 3 seis](../../lab3/README.md) |
 
+## 29.11.2026 kontrollitud lähterevisjonid
+
+| Repo | GitHubi main | Muudatus võrreldes eelmise lähtepunktiga |
+| --- | --- | --- |
+| Andmehõive | `09219feb1ce151e0e2fec111d3230f8733415f24` | Lab 3 offline logija ja komparaatori simulatsioon. Lab 4 väli ja CSV päis säilisid. [Revisjon](https://github.com/Dennel04/data-acquisition-course/commit/09219feb1ce151e0e2fec111d3230f8733415f24) |
+| 3D printimine ja CAD | `d3ed9ec339f61028449523599b23a7443242653b` | Hubi ja Pickeri ohutusparandused ning Lab 3 tööriist V1. Lab 4 vahetuslogi säilis. [Revisjon](https://github.com/Dennel04/3d-printing-course/commit/d3ed9ec339f61028449523599b23a7443242653b) |
+| Nutikad Lahendused | `5b72263b176083f4353c21c78c2287409203a726` | Lab 3 privaatjaam, ühine mock-lüüs ja Lab 3 BENCH. [Revisjon](https://github.com/Dennel04/smart-solutions-course/commit/5b72263b176083f4353c21c78c2287409203a726) |
+
+Kohalik töövoog kasutab Lab 3 `MockGateway`-d ja Lab 2 kaameraallikaid. Virtuaalne poosiprofiil ei kasuta Lab 3 CAD V1 arvutatud nihkeid. Laboris tuleb ühe tegeliku lüüsi kasutuselevõtul peatada eraldiseisvad Lab 1 ja Lab 2 käivitajad, CAD Hubi Real-režiim, standalone Picker, mg400-base CLI ja muud Robot API kliendid. Ühenda nende käsud ühe kinnitatud lüüsi kaudu. Piira otseühendus robotisse nii protsessi kui ka võrgu tasemel ja testi möödapääsud enne kaugjuhtimist.
+
 ## Juhtimisliideste võrdlus
 
 | Olemasolev osa | Kasutame edasi | Lüüsi jaoks vajalik |

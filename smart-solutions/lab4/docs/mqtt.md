@@ -29,3 +29,9 @@ Jaam laeb püsipuhvris viidatud failid koos kontrollsummadega üles VPN-i eraldi
 See on sünteetiline vorminäide. Sama võtme ja sisuga kordus saab samaväärse `stored` kinnituse. `conflict` ja `invalid` on eraldi tõrketeated võtme ning saadetud kirje kontrollsummaga. Need jätavad algse järjekorrakande alles ja annavad operaatorile märku. Puuduv fail, täis ketas või muu ajutine tõrge jätab kirje korduskatse ootele. Jaam võrdleb kinnitust ootel võtme ja kontrollsummaga. Valeteema või võõra võtmega vastus ei eemalda kirjet.
 
 Rakendusetapis kontrolli lubatud teemad, anonüümse ühenduse ja teise meeskonna teemade keeld, VPN-i väline ligipääs ning brokeri ja kirjutaja taaskäivitamine. [Andmebaasi salvestus](database.md) · [Puhver ja katsed](buffering.md)
+
+## Kodune katserežiim
+
+**SOFTWARE-TESTED** Mosquitto 2.0.22 ja Paho 2.1.0 kaudu. `cycles` saadab JSON-ümbrise võtmetega `record` ja `files`. Kirjel on 27 välja. `files` sisaldab iga viite pikkust ja SHA-256 kontrollsummat. Station laeb failid eelnevalt autentitud HTTP `PUT` kaudu ainult loopback-aadressile. Brokeri ACL seob jaama kontoga. Salvestaja kontrollib veel registrit ning teema ja kirje vastavust.
+
+Vastuvõtja saadab `stored` alles pärast SQLite'i salvestust ja failide kontrolli. Vigane või kättesaamatu fail jätab kirje ootele. Sama võtme erinev kirje või failide manifest jääb konfliktijälge. Live-telemeetria teemale on ACL olemas. Demo saadab ainult kirjeid ja kinnitusi. [Käivitus](../README.md#kodune-käivitus)

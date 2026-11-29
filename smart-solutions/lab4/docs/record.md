@@ -46,3 +46,9 @@ Liik „silt“ tähistab piiratud väärtustega rühmitustunnust. „Väli“ h
 ## Kooskõlastus enne esimest päristsüklit
 
 Kinnita nimed ja järjekord, ühikud ja tühjad väärtused, võti ja UTC, rõhuaken ja märgikonventsioon, tõendid ja failide lugemisõigus, `cad_config_id` ning paranduste, MQTT ja salvestuskinnituse kord. Täpsusta katkestatud tsükli kõigi kättesaamatute andmete `null`-reegel, kui tõend või tegelik kestus puudub. Ühtegi uut kirjevälja pole ette pandud. Kinnitajaid, kuupäeva, versiooni ja lukustamise kuupäeva täidavad osapooled pärast kokkulepet.
+
+## Kodune validaator
+
+**IMPLEMENTED**, andmeleping **PROPOSED**. Jaam ja vastuvõtja kasutavad sama validaatorit. Kanooniline JSON kasutab tabeli järjekorda, UTC `Z` aega kuue kümnendkohaga ja üht arvukuju kokkulepitud mõõteväljadele. Räsi on SHA-256 üle nende baitide. Parser tõrjub korduvad võtmed ja mittelõplikud arvud.
+
+Koduses profiilis võib rõhk või süstla mass olla teadmata. Katkenud tsüklis võivad puududa lõppkestus, käsk ja failid. Mõõtmata pildi pindala on tühi ja põhjus on `note` väljal. Nullpind kuulub ainult `no_drop` juurde. Märgendi olemasolul lisatakse allikas ja tõend. Profiil kasutab ühe kaadri JPEG-i. Pildimanifesti ja ülejäänud tühiväärtuste kokkulepe jääb osapooltele. Sünteetiline päritolu on `note` väljal, seansi tunnuses ja eraldi manifestis. [Validaator](../src/record.py)

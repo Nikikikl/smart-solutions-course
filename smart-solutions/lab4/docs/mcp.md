@@ -51,3 +51,9 @@ Anna valitud agendile ainult ajutine link. Küsi:
 3. Mis kell tuli viimane kirje?
 
 Võrdle vastuseid andmebaasi päringu ja kaadri sõltumatu vaatlusega. Lisa iga küsimuse juurde oodatud ja saadud vastus, tõend ning tööriistakutsete arv. Katseta ligipääsu kinni, aegunud ja pööratud lingiga, keelatud kirjutusrada, tundmatut tööriista ja piiramata URL-i. Kontrolli, et ükski kutse ei muutnud seadme olekut, töövoogu ega katseandmeid. Vastused, kutseloendus ja logitõend on TODO.
+
+## Kodune liides
+
+**SOFTWARE-TESTED** protokolliklient, Streamable HTTP `2025-11-25`. Ainult loopback. URL loob üks volitatud operaator jaama lehel. MCP kliendile piisab URL-ist ning protokollis kokkulepitud seansipäisest. Jaam säilitab viimased 1000 puhastatud auditikirjet mälus. Operaator saab lugeda `/lab4/mcp-audit` vaadet. `api` on fikseeritud sisemine vastendus teedele `/health`, `/api/cameras` ja `/lab4/status`. `/api/control` annab juhtimispileti ja on MCP kaudu keelatud. [Tarkvarakatse](../tests/probe.py)
+
+Kohalik protokolliklient luges 500 tsüklit, 50 märgendit `blocked` ning viimase kirje vastuvõtuaja ja virtuaalse sisendhoidiku oleku. Näidiskaamera JPEG on sünteetiline. Klaasi olemasolu kontrollib protokollitest simulaatori olekust. 29.11.2026 ühendas Codex CLI sama sünteetilise baasi juurde ajutise loopback-lingiga. Ühe `status` kutsega vastas agent, et täna oli 500 tsüklit, millest 50 olid märgendiga `blocked`, virtuaalses sisendhoidikus oli viis klaasi ja viimane kirje saabus 05:08:01.242378 UTC. Vastused kattusid SQLite'i ja töövoo simulaatoriga. Päris kaamerapildi tõlgendus ning VPN-i kasutus on TODO.

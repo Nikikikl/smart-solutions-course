@@ -64,6 +64,7 @@ class MockGateway:
         self.permit_until = None
         self.post_line = None
         self.tickets = {}
+        self.workflow_job = None
         self.catalog = Lab1LetterCatalog()
         if not self.catalog.supports("A"):
             raise ValueError("the Lab 1 letter catalog must contain A")
@@ -170,14 +171,18 @@ class MockGateway:
         self.tickets[sid] = (value, fence, now + 5)
         return value
 
+    def consume_ticket(self, sid, ticket, fence):
+        issued = self.tickets.get(sid)
+        if (issued is None or issued[:2] != (ticket, fence) or self.clock() >= issued[2]):
+            raise OwnershipDenied("expired_or_replayed_command")
+        del self.tickets[sid]
+
     def command(self, action, sid, job, ticket):
         with self.lock:
             snap = self.status()
-            issued = self.tickets.get(sid)
-            if (issued is None or issued[:2] != (ticket, snap.token)
-                    or self.clock() >= issued[2]):
-                raise OwnershipDenied("expired_or_replayed_command")
-            del self.tickets[sid]
+            self.consume_ticket(sid, ticket, snap.token)
+            if self.workflow_job is not None and action in {"start", "finish"}:
+                raise OwnershipDenied("workflow_active")
             if action == "reserve":
                 if job is not None:
                     raise OwnershipDenied("unexpected_job")
@@ -208,7 +213,9 @@ class MockGateway:
 
 
 def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time.monotonic,
-               vpn_access=None):
+               vpn_access=None, lab4=None):
+    if vpn_access is not None and lab4 is not None:
+        raise ValueError("Lab 4 simulation requires loopback.")
     if (set(credentials) != {"operator", "viewer"}
             or any(len(password) < 12 or not password.isascii() for password in credentials.values())
             or credentials["operator"] == credentials["viewer"]):
@@ -236,6 +243,8 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
                 abort(403)
         elif host not in {"127.0.0.1", "localhost"} or request.remote_addr != "127.0.0.1":
             abort(400)
+        if lab4 is not None and request.endpoint == "lab4_mcp":
+            return None
         auth = request.authorization
         expected = credentials.get(auth.username) if auth and auth.type == "basic" else None
         if expected is None or not compare_digest(expected.encode(), (auth.password or "").encode()):
@@ -257,6 +266,7 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
 
     app.view_functions["index"] = lambda: render_template(
         "index.html", station=True, operator=session["role"] == "operator",
+        lab4=lab4 is not None,
     )
 
     @app.get("/api/control")
@@ -288,6 +298,10 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
             abort(400)
         return jsonify(job=simulation.command(action, session["id"], job, ticket))
 
+    if lab4 is not None:
+        from lab4.src.station import attach
+
+        attach(app, simulation, cameras, camera_clock, lab4)
     return app
 
 

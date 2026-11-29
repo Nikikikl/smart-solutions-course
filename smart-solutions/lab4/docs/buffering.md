@@ -30,4 +30,10 @@ Tee eraldi katsekeskkonnas 500 eri võtme ja kontrollsummaga kirje lähtefail. V
 - **Atom vooluta tsükli ajal.** Tee ohutus katseseisus eraldi katkestus enne Atomi kirjutust ja pärast edukat kirjutust enne jaama kinnitust. Esimesel juhul oota katkestuskannet koos puuduva tõendiga, teisel sama sündmuse taastumist. Kontrolli võtmeid, ootel/kohale jõudnud kirjeid, kordusvastuvõtte ja andmebaasi duplikaate ning seda, et liigutust ei korratud.
 - **Täis puhver ja serveritõrge.** Täida testjärjekord piirini ja kontrolli uue tsükli keeldu ning algsete andmete püsimist. Simuleeri katkestust pärast faili avaldamist ja pärast DB commit'i. Kontrolli kummalgi juhul taastumist ilma teise insert'ita.
 
-Tulemused on TODO. Iga katse juurde lisa kuupäev, katkestushetk, meetod, ootel ja saabunud kirjete ning korduste arv, puuduva sündmuse põhjus ja tõendiviide.
+Füüsilise VPN-i ja Atomi toitekatse tulemused on TODO. Iga katse juurde lisa kuupäev, katkestushetk, meetod, ootel ja saabunud kirjete ning korduste arv, puuduva sündmuse põhjus ja tõendiviide.
+
+## Kodune taastumiskatse
+
+**SOFTWARE-TESTED.** Jaam reserveerib püsivas SQLite'is enne simulatsiooni numbri, kande ja mahtu. Kinnitus muudab staatuse `stored`-iks. Arhiivi kirje ja lähtefailid jäävad SQLite'i alles. Saatja kordab pooleliolevat tarnet 0,25 kuni 30 s tagasivõtuga. Konflikt peatab selle kirje kordused. Tundmatu lõpptulemusega alguskanne jääb nähtavaks.
+
+Demo katkestab lokaalse Mosquitto pärast esimese DB tehingu lõpetamist, jättes rakenduskinnituse saatmata. Kui ootel on 12 kirjet, avab demo jaama püsijärjekorrad uuesti, käivitab brokeri ning asendab vastuvõtja MQTT kliendi. Virtuaalse kellaga ühiktest kontrollib 600 sekundi järel jätkamist. Katkenud faili avaldamist, täis puhvrit ja sisukonflikti testitakse eraldi. [Käivitus ja loendus](../README.md#kodune-käivitus) · [Hosti välkmälukatsed](../firmware/README.md)

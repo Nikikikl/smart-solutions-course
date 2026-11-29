@@ -17,3 +17,7 @@
 3. **Vaatlus.** Kaitstud jaama lehte saab kavandi järgi avada LAN-is või VPN-is. MCP on kättesaadav ainult VPN-is ja ainult avatud ajutise lingiga. Kaamerad ning eksperimendi andmed jäävad privaatsesse võrku. Avaliku postkontori protsessil puudub ligipääs juhtimisele, katse-MQTT-le, katsebaasile ja kaameratele. [MCP](mcp.md) · [Ohutus](safety.md)
 
 Dropletil on kaks eraldi teenusepinda. Avalik HTTPS-postkontor teenindab Lab 2 töid. VPN-i poolel on Mosquitto, failiteenus ja ligipääs ühise katsebaasi lugemisvaatele. SQLite ja kirjutaja töötavad lokaalselt dropletil. Tunneli tegelikud marsruudid, kuulamisaadressid ja võrgu eraldus kinnitatakse Lab 3 töö käigus.
+
+## Kodune teostus
+
+**IMPLEMENTED.** Loopback Station ühendab Lab 3 mock-lüüsi, Lab 2 näidiskaamerad, töövoo kasutajaliidese ja MCP. Eraldi protsessina töötab kohalik Mosquitto. Jaam saadab sünteetilise Atomi sündmuse põhjal koostatud kirje SQLite'i püsipuhvrist brokerisse. Flaski privaatne failiteenus talletab algfailid enne salvestaja kinnitust. Lab 4 töövood kasutavad ainult virtuaalset mudelit. [Käivitus](../README.md#kodune-käivitus)

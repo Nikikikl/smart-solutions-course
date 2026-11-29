@@ -23,3 +23,7 @@ Piira roboti juhtimisvõrgu ligipääs lüüsi hostile ja selle hosti juhtimisõ
 ## Vastuvõtukatsed
 
 Kahe brauseriga taotle luba korraga. Teine näeb olekut, käsud keelduvad ka otse serveri marsruudil. Proovi puhkeolekus vabastamist, aktiivse töö katkestust, lease'i aegumist, hilinenud käsku ja võrgu taastumist. Kontrolli enne luba kohalikku recovery't. Lisa ka CAD Hubi, Lab 1/2 ja CLI paralleelse käsutee tõkestus, logi sessioon, töö, otsus ning põhjus. Katseta esmalt asendatud täituriga. Päriskatse ja tulemused on TODO.
+
+## Kodune ühendus Lab 3 jaamaga
+
+**SIMULATION-TESTED.** Lab 4 kasutab Lab 3 kehtivaid 10 s lease'i, 60 s jada ja 5 s terminaliloa piire. Uus worker kasutab sama jaama SQLite'i grant'i ja fencing-tunnust. Kontrolli läbiv töö võib ühes sammus oodata, jättes heartbeat'i, Stopi ja kaameravaatlust vabaks. Pärast katkestust taastab kohalik vastutaja jaama terminalis. Vaatleja, korduspilet, teine operaator ja võistlev Station Adapteri taasesitus on tarkvaras kontrollitud. [Katsed](../tests/test_station.py)

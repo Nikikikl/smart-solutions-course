@@ -47,3 +47,9 @@ Andmehõive mõõtetsüklis doseeritakse tilgaplaadile, tehakse pilt ja mõõdet
 
 - Sama kinnitatud versioon 20 korda järjest. Fikseeri eelnevalt oodatud lõpptulemus ja tolerantsid. Talleta iga tsükli võti, kestus, tegelik lõppolek, kõrvalekalded ning esimese jooksu tõrked. Võrdle lähteseisusid ja CAD konfiguratsiooni. Tulemused on TODO.
 - Teine meeskond õpetab ilma meie selgituste või abita klaasi viimise teise hoidikusse, salvestab ja mängib töövoo läbi. Mõõda aeg esimesest tegevusest eduka esituseni, siht on alla 5 minuti. Kohalik ohutusvastutaja jääb hädastopi juurde ja võib katse katkestada. Pane kirja meeskond, aeg, takerdumised ja parandused enne järgmist kordust. Tulemused on TODO.
+
+## Kodune salvestaja
+
+**SIMULATION-TESTED.** Jaama olemasoleval kaameralehel saab salvestada poosi, lisada tegevusi ja redigeerida või avada JSON-i. Nime ja versiooniga faili salvestamine on ühekordne. Iga Jog ja esitus vajab sama operaatoriluku piletit ja värsket luba jaama terminalist. Jog lõpetab oma töö. Enne järgmist käsku võtab operaator juhtimise uuesti. Esituse ajal kontrollib töötaja iga sammu juures luba ja värsket lauakaadrit.
+
+Näidis kasutab virtuaalset kahe lüliga mudelit, piiratud tööala ja madala külgliikumise keeldu. Selle piirid kehtivad ainult `sim-only` profiilis. Sama algseisuga test andis 20/20 korral lõpp-poosi `[100, 0, 50, 0]`, hoidikud `[[2, 3, 4, 5], [1]]`, tühja iminapa ning sama 10 sammu. Eraldi test viis viis klaasi teise hoidikusse ja tagasi. [Näidis](../workflows/sim-transfer-v1.json)

@@ -1,0 +1,28 @@
+{
+  "name": "sim-transfer",
+  "version": "1",
+  "speed_pct": 20,
+  "frame_id": "sim-frame",
+  "layout_ref": "sim-five-glasses",
+  "cad_config_id": "sim-only",
+  "calibration_id": "sim-cal-1",
+  "poses": {
+    "source_up": [60, 0, 50, 0],
+    "source": [60, 0, 25, 0],
+    "target_up": [100, 0, 50, 0],
+    "target": [100, 0, 25, 0],
+    "test_surface": [80, 0, 50, 0]
+  },
+  "steps": [
+    {"action": "move", "pose": "test_surface"},
+    {"action": "dispense", "ms": 10},
+    {"action": "move", "pose": "source_up"},
+    {"action": "move", "pose": "source"},
+    {"action": "suction_on"},
+    {"action": "move", "pose": "source_up"},
+    {"action": "move", "pose": "target_up"},
+    {"action": "move", "pose": "target"},
+    {"action": "suction_off"},
+    {"action": "move", "pose": "target_up"}
+  ]
+}

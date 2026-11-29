@@ -7,6 +7,9 @@
 #include <esp_random.h>
 
 #include "lab3_bench_protocol.h"
+#if defined(LAB4_PERSISTENCE)
+#include "lab4_flash_events.h"
+#endif
 
 namespace lab3 {
 inline const char* stateName(actuator::State state) {
@@ -26,6 +29,9 @@ class BenchRuntime final : private actuator::BenchSink {
     for (unsigned i = 0; i < 4; ++i) {
       snprintf(boot_ + 8 * i, 9, "%08lx", static_cast<unsigned long>(esp_random()));
     }
+#if defined(LAB4_PERSISTENCE)
+    flash_.begin();
+#endif
     Serial.printf("# LAB3 BENCH boot_id=%s source_kind=synthetic\n", boot_);
     server.on("/lab3/state", HTTP_GET, [this, &server]() {
       JsonDocument doc;
@@ -62,6 +68,10 @@ class BenchRuntime final : private actuator::BenchSink {
         server.send(403, "text/plain", "forbidden");
         return;
       }
+#if defined(LAB4_PERSISTENCE)
+      server.send(423, "text/plain", "lab4_requires_keyed_usb_command");
+      return;
+#endif
       const auto id = actuator::decimalOperationId(server.arg("operation_id").c_str());
       const auto result = model_.dispense(server.arg("boot_id").c_str(), id, valveMs_);
       const bool accepted = result == actuator::Result::Accepted;
@@ -122,7 +132,11 @@ status(); setInterval(status, 1000);
       if (c == '\n') {
         if (!overflow_ && length_) {
           buffer_[length_] = '\0';
+#if defined(LAB4_PERSISTENCE)
+          receiveLab4(buffer_);
+#else
           receiveDispense(model_, buffer_);
+#endif
         }
         length_ = 0;
         overflow_ = false;
@@ -139,7 +153,73 @@ status(); setInterval(status, 1000);
     return ms >= actuator::BenchActuator::minMs && ms <= actuator::BenchActuator::maxMs;
   }
 
+#if defined(LAB4_PERSISTENCE)
+  void emitEvent(const lab4::Event& event) {
+    JsonDocument doc;
+    doc["event_id"] = event.id();
+    doc["team"] = event.team;
+    doc["station_id"] = event.station;
+    doc["cycle"] = event.cycle;
+    doc["boot_id"] = event.boot;
+    doc["operation_id"] = event.operation;
+    doc["result"] = event.result;
+    doc["source_kind"] = "synthetic";
+    serializeJson(doc, Serial);
+    Serial.println();
+  }
+
+  void receiveLab4(const char* line) {
+    JsonDocument doc;
+    if (deserializeJson(doc, line, DeserializationOption::NestingLimit(1)) || !doc.is<JsonObject>())
+      return;
+    const std::string command = doc["cmd"] | "";
+    if (command == "lab4_list") {
+      std::vector<lab4::Event> events;
+      if (!queue_.pending(events)) Serial.println("# LAB4 storage_fault");
+      for (const auto& event : events) emitEvent(event);
+      return;
+    }
+    if (command == "lab4_ack" && doc.size() == 5 && doc["cycle"].is<uint64_t>()) {
+      const bool accepted = queue_.acknowledge(doc["event_id"] | "", doc["team"] | "",
+                                               doc["station_id"] | "", doc["cycle"].as<uint64_t>());
+      Serial.println(accepted ? "# LAB4 event_ack" : "# LAB4 ack_denied");
+      return;
+    }
+    if (command != "lab4_start" || doc.size() != 7 || !doc["cycle"].is<uint64_t>() ||
+        !doc["ms"].is<actuator::Tick>() || pending_.cycle) return;
+    lab4::Event candidate{doc["team"] | "", doc["station_id"] | "", doc["boot_id"] | "",
+                          doc["operation_id"] | "", "completed", doc["cycle"].as<uint64_t>()};
+    if (candidate.boot != boot_ || !queue_.canStart(candidate)) {
+      Serial.println("# LAB4 start_denied");
+      return;
+    }
+    pending_ = candidate;
+    if (model_.dispense(boot_, lab4::decimal(candidate.operation), doc["ms"].as<actuator::Tick>())
+        != actuator::Result::Accepted) {
+      pending_ = {};
+      Serial.println("# LAB4 start_denied");
+    }
+  }
+
+  lab4::FlashEvents flash_;
+  lab4::Queue queue_{flash_};
+  lab4::Event pending_;
+#endif
+
   void record(actuator::BenchRecord row) override {
+#if defined(LAB4_PERSISTENCE)
+    if (pending_.cycle && row.id == lab4::decimal(pending_.operation) &&
+        (row.event == actuator::BenchEvent::DispenseEnd || row.event == actuator::BenchEvent::Alarm)) {
+      pending_.result = row.event == actuator::BenchEvent::Alarm ? "aborted" : "completed";
+      const auto result = queue_.save(pending_);
+      if (result != lab4::Save::Stored && result != lab4::Save::Duplicate) {
+        Serial.println("# LAB4 event_not_persisted");
+        return;
+      }
+      emitEvent(pending_);
+      pending_ = {};
+    }
+#endif
     JsonDocument doc;
     encodeRecord(doc, boot_, row);
     serializeJson(doc, Serial);
@@ -147,7 +227,11 @@ status(); setInterval(status, 1000);
   }
 
   char boot_[33]{};
+#if defined(LAB4_PERSISTENCE)
+  char buffer_[384]{};
+#else
   char buffer_[192]{};
+#endif
   size_t length_ = 0;
   bool overflow_ = false, displayReady_ = false;
   actuator::Tick valveMs_ = 20, uvMs_ = 100;

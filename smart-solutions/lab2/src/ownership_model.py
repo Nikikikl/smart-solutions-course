@@ -226,6 +226,31 @@ class OwnershipModel:
         with self._transaction() as (_, row, _):
             return self._snapshot(row)
 
+    def read_snapshot(self) -> Snapshot:
+        """Read ownership without issuing tickets or mutating SQLite."""
+        with closing(self._connect()) as connection:
+            row = self._row(connection)
+            snap = self._snapshot(row)
+        if row["epoch"] != self.epoch:
+            raise OwnershipDenied("coordinator_restarted")
+        now = self._now()
+        if snap.state in (State.RESERVED, State.ACTIVE) and (
+                now < row["last_now"] or now >= min(row["lease_deadline"], row["sequence_deadline"])):
+            return Snapshot(State.UNCERTAIN, snap.token, snap.owner, snap.pending_step,
+                            "lease_or_clock_invalid")
+        return snap
+
+    def check_active(self, grant: Grant) -> None:
+        with self._transaction() as (_, row, _):
+            self._require_grant(row, grant, ("ACTIVE",))
+
+    def release_reserved(self, grant: Grant) -> None:
+        with self._transaction() as (connection, row, _):
+            self._require_grant(row, grant, ("RESERVED",))
+            connection.execute("UPDATE ownership_jobs SET state='RELEASED' WHERE job_id=?",
+                               (grant.owner.job_id,))
+            self._free(connection, "operator_released")
+
     @staticmethod
     def _require_grant(row, grant, states):
         if type(grant) is not Grant or type(grant.owner) is not Owner:

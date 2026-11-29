@@ -1,0 +1,22 @@
+{
+  "source_kind": "synthetic",
+  "original_keys": 500,
+  "unique_rows": 500,
+  "attempts": 501,
+  "duplicate_deliveries": 1,
+  "duplicate_rows": 0,
+  "lost_keys": 0,
+  "unexpected_keys": 0,
+  "pending": 0,
+  "files_verified": 1000,
+  "mcp": {
+    "client": "test_mcp_protocol",
+    "tool_calls": 8,
+    "rpc_messages": 12,
+    "today": 500,
+    "blocked": 50,
+    "aborted": 0,
+    "latest_received": "2026-11-29T05:36:00.235641Z",
+    "synthetic_glass_present": true
+  }
+}

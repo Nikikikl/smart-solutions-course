@@ -18,3 +18,7 @@
 5. Katkestuse järel võib fail olla olemas enne kirjet või kirje enne kinnituse saatmist. Sama sisuga kordus kasutab kontrollitud failid uuesti ja kinnitab olemasoleva rea. Lõpetamata üleslaadimiste koristus arvestab aktiivseid ülekandeid ning kinnitatud ja ootel viiteid. Hilisem mõõteparandus käib versioonitud tõendikandena pärast meeskondade kokkulepet. [Kordussaatmine](buffering.md)
 
 Varunda andmebaasi kooskõlaline tõmmis koos selle failide manifesti ja viidatud algfailidega. Kontrolli taastatud võtmeid ja räsisid isoleeritud keskkonnas. Kuni taastamis- ja säilitusreegel on kokku leppimata, hoia jaama kinnitatud koopiad eraldi arhiivis. Taastamisel võrdle seda arhiivi taastatud baasi ja failidega ning taasta puuduvad kinnitatud kirjed sama võtme ja sisuga. [Mahuarvestus](bom.md)
+
+## Kohalik teostus
+
+**SOFTWARE-TESTED.** SQLite kasutab WAL-i ja iga ühendus `synchronous=FULL`. Tabelis `cycles` on liitprimaarvõti, muutumatu kanooniline 27-väljaline JSON, räsi, manifest ning kaks UTC salvestusaega. `deliveries` loendab kordusi. `conflicts` hoiab eraldi räsisid ja põhjust. CSV eksport kirjutab väljad kokkulepitud järjekorras. Failiteenus kontrollib iga tee osa eraldi ja avaldab ajutise faili muutumatul kujul. [Kood](../server/receiver.py)

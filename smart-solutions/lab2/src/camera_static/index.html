@@ -54,6 +54,41 @@
   <h1>Lab 2 kaameravaade</h1>
   <p class="notice">See leht töötab ainult station-arvutis. Kaamerapilti ei saadeta dropletisse.</p>
   {% endif %}
+  {% if lab4 %}
+  <section class="controls" aria-labelledby="workflow-title">
+    <h2 id="workflow-title">Lab 4 töövoo salvestaja</h2>
+    <pre id="workflow-state"></pre>
+    {% if operator %}
+    <label for="workflow-doc">Töövoog (JSON)</label><br>
+    <textarea id="workflow-doc" rows="12" cols="75" spellcheck="false"></textarea>
+    <div class="actions">
+      <button id="workflow-demo">Laadi näidis</button>
+      <select id="workflow-saved" aria-label="Salvestatud töövood"></select>
+      <button id="workflow-load">Ava valitud</button>
+      <button data-workflow="validate">Kontrolli</button>
+      <button data-workflow="save">Salvesta</button>
+      <button data-workflow="play">Mängi simulatsioonis</button>
+      <button data-workflow="release">Loobu juhtimisest</button>
+    </div>
+    <label>Poosi nimi <input id="workflow-pose" value="uus"></label>
+    <button data-workflow="teach">Õpeta praegune poos</button>
+    <label>Jog [X, Y, Z, R] <input id="workflow-jog" value="[60, 0, 50, 0]"></label>
+    <button data-workflow="jog">Jog simulatsioonis</button>
+    <label>Tegevus <select id="workflow-action">
+      <option>move</option><option>suction_on</option><option>suction_off</option>
+      <option>dispense</option><option>cure</option><option>blow</option><option>wait</option>
+    </select></label>
+    <label>Aeg (ms või s) <input id="workflow-duration" type="number" min="1" value="1"></label>
+    <button id="workflow-append">Lisa samm</button>
+    <div class="actions">
+      <button data-workflow="mcp-open">Ava MCP</button>
+      <button data-workflow="mcp-close">Sulge MCP</button>
+      <output id="workflow-link"></output>
+    </div>
+    {% endif %}
+    <p id="workflow-message" role="status"></p>
+  </section>
+  {% endif %}
   <div class="grid">
     <section>
       <h2>Table camera</h2>
@@ -125,14 +160,17 @@
       if (state.textContent !== message) state.textContent = message;
     }
 
-    async function update(action) {
-      if (pending) return;
+    async function update(action, workflow) {
+      if (pending) {
+        if (workflow) workflow.reject(new Error("Oota eelmist päringut."));
+        return;
+      }
       pending = true;
       render();
       try {
         if (current?.job && ["RESERVED", "ACTIVE"].includes(current.state)) {
           if (!tableImage.naturalWidth) viewLost = true;
-          action = viewLost ? "camera-lost" : (action || "heartbeat");
+          action = viewLost ? "camera-lost" : (action || (workflow ? null : "heartbeat"));
         }
         if (action) {
           const result = await fetch("/api/control/" + action, {
@@ -145,8 +183,20 @@
             throw new Error(detail.error || String(result.status));
           }
         }
+        if (workflow) {
+          if (viewLost && !workflow.action.startsWith("mcp-")) throw new Error("Lauakaamera kuva puudub.");
+          current = await (await fetch("/api/control", {cache: "no-store"})).json();
+          const response = await fetch("/lab4/workflow/" + workflow.action, {
+            method: "POST", headers: {"Content-Type": "application/json", "X-Lab3-Request": "1"},
+            body: JSON.stringify({job: current.job, ticket: current.ticket, value: workflow.value})
+          });
+          const detail = await response.json();
+          if (!response.ok) throw new Error(detail.error || String(response.status));
+          workflow.resolve(detail);
+        }
         error = "";
       } catch (e) {
+        if (workflow) workflow.reject(e);
         error = e.message;
       }
       try {
@@ -166,10 +216,12 @@
       update();
     });
     buttons.forEach(button => button.addEventListener("click", () => update(button.dataset.action)));
+    document.addEventListener("lab4-command", event => update(null, event.detail));
     update();
     setInterval(update, 2000);
   })();
 </script>
 {% endif %}
+{% if lab4 %}<script src="/lab4/workflow.js" defer></script>{% endif %}
 </body>
 </html>

@@ -14,3 +14,7 @@ Alusta olemasoleva jaama, võrgu ja mõõtevahenditega. Varasema katse tõend n�
 Arvuta dropleti maht kõikide meeskondade kirjete arvu ning piloodis mõõdetud kirje, pildi ja kõvera baitide järgi. Lisa SQLite'i indeksid ja WAL, failide ajutine ruum, logid, kooskõlaline varukoopia ning säilitusvaru. Kontrolli RAM-i pilootkoormuses. Jaama, ruuteri ja olemasoleva dropleti võimekus on praegu TODO.
 
 Enne 27.11.2026 kirjuta siia iga kinnitatud puudujääk, kogus, ühilduvus, kasutus, esitaja ja tellimustabelisse kandmise kuupäev. Kui varu katab töö, kinnita kuupäevaga tellimisvajaduse puudumine. [Ühine Moodle'i tellimistabel](https://moodle.ut.ee/mod/url/view.php?id=1535601)
+
+## Seis 29.11.2026
+
+Tähtaeg 27.11.2026 on möödunud. Ühise tabeli tegelik tellimus, laoseis ja võimalik järelkanne vajavad meeskonna kinnitust. Kodune prototüüp kasutas olemasolevat Maci ja ajutisse kataloogi ehitatud Mosquittot.
