@@ -91,7 +91,27 @@ struct ConfigResult {
   bool ok() const { return code == ConfigCode::Ok; }
 };
 
-ConfigResult validateConfig(const ConfigInput& config);
+ConfigResult validateConfig(const ConfigInput& config, bool requireAtomKey = true);
+bool canSendAtomBearer(const char* url);
+bool canRetainAtomKey(const char* currentUrl, const char* newUrl);
+
+enum class WifiPasswordChange { Keep, Set, Clear, Reject };
+WifiPasswordChange wifiPasswordChange(bool hasSsid, bool sameSsid, bool hasPassword, bool open);
+
+class SetupApproval {
+ public:
+  static constexpr uint32_t kDurationMs = 120000;
+  bool stage(uint32_t now);
+  bool confirm(uint32_t generation, uint32_t now);
+  void clear() { pending_ = false; }
+  bool active(uint32_t now) const { return pending_ && now - openedAt_ < kDurationMs; }
+  uint32_t generation() const { return generation_; }
+
+ private:
+  uint32_t generation_ = 0;
+  uint32_t openedAt_ = 0;
+  bool pending_ = false;
+};
 
 class ClaimGuard {
  public:

@@ -268,7 +268,7 @@ Kirjuta üles:
 
 **Tarkvara olek 02.10.26:** station → mg400-base HTTP täitmisrada on
 tarkvaraliselt valmis ja fake-klientidega kontrollitud. Vaikimisi käivitub
-station dry-run režiimis; robotikäsud nõuavad eraldi `--execute` lippu,
+station dry-run režiimis. Varasemad robotikatsed nõudsid `--execute` lippu,
 täielikku kalibratsiooni ja ohutut roboti olekut. Reaalne MG400 tähejoonistus
 on laboris kontrollimata ning vastavad riistvara kriteeriumid jäävad TODO-ks.
 

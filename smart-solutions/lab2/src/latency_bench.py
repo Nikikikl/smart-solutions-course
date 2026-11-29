@@ -13,9 +13,7 @@ control latency = first movement - command; camera latency = camera change -
 first movement (physical event -> frame received by a stream client, the page
 adds only browser decode/paint).
 
-Safety: run only with a person at the emergency stop, nothing else commanding
-the robot (no hub, no station, no DobotStudio JOG), robot enabled and idle in
-free air. The move is --dz-mm (default 3 mm) at --speed % (default 5 %).
+Historical reference: normal execution is blocked pending the shared MG400 gateway.
 
 Usage (from smart-solutions/lab2):
     python -m src.latency_bench --condition no_cameras --camera-count 0 --trials 10
@@ -25,7 +23,6 @@ Usage (from smart-solutions/lab2):
 from __future__ import annotations
 
 import argparse
-import csv
 import re
 import socket
 import threading
@@ -168,67 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=Path("docs/control_latency_cameras.csv"))
     p.add_argument("--camera-out", type=Path, default=Path("data/camera_latency_trials.csv"))
     p.add_argument("--note", default="")
-    a = p.parse_args(argv)
-
-    watch = FeedbackWatch(a.robot_ip)
-    watch.start()
-    streams = {name: StreamWatch(f"{a.camera_server}/stream/{name}.mjpg") for name in a.camera}
-    for s in streams.values():
-        s.start()
-    dash, motion = Port(a.robot_ip, DASHBOARD_PORT), Port(a.robot_ip, MOTION_PORT)
-    mode = dash.call("RobotMode()")
-    if "{5}" not in mode:
-        raise SystemExit(f"robot must be enabled and idle (mode 5): {mode}")
-    pose = [float(v) for v in re.search(r"\{([^}]*)\}", dash.call("GetPose()")).group(1).split(",")[:4]]
-    dash.call(f"SpeedFactor({a.speed})")
-    print(f"start pose {pose}, {a.trials} trials of Z±{a.dz_mm} mm at {a.speed} %", flush=True)
-
-    rows, cam_rows = [], []
-    if not watch.resting.wait(5):
-        raise SystemExit("robot is not at rest")
-    time.sleep(1.0)
-    for trial in range(1, a.trials + 1):
-        z = pose[2] + (a.dz_mm if trial % 2 else 0.0)
-        t_rest = time.time() - 0.8
-        t_cmd = motion.send(f"MovL({pose[0]:.3f},{pose[1]:.3f},{z:.3f},{pose[3]:.3f})")
-        answer = motion.reply()
-        if not answer.startswith("0,"):
-            raise SystemExit(f"MovL refused: {answer}")
-        t_move = watch.first_after(t_cmd, 5.0)
-        if t_move is None:
-            raise SystemExit("no movement detected within 5 s; stopping")
-        latency = (t_move - t_cmd) * 1000
-        rows.append([a.condition, a.camera_count, trial, iso(t_cmd), iso(t_move), f"{latency:.0f}",
-                     "feedback_30004", f"MovL Z{'+' if trial % 2 else '-'}{a.dz_mm}mm {a.speed}% {a.note}".strip()])
-        line = f"trial {trial}: command->movement {latency:.0f} ms"
-        for name, stream in streams.items():
-            t_cam, ratio = stream.change_after(t_rest, t_move, 3.0)
-            cam_ms = None if t_cam is None else (t_cam - t_move) * 1000
-            cam_rows.append([iso(t_move), name, a.condition, trial,
-                             "" if cam_ms is None else f"{cam_ms:.0f}",
-                             "" if ratio is None else f"{ratio:.1f}", stream.error or ""])
-            line += f", {name} frame +{cam_ms:.0f} ms" if cam_ms is not None else f", {name} no change"
-        print(line, flush=True)
-        time.sleep(0.2)
-        while not watch.resting.wait(0.1):
-            pass
-        time.sleep(1.0)
-
-    for path, header, data in ((a.out, CONTROL_HEADER, rows),
-                               (a.camera_out, ["movement_timestamp", "camera", "condition", "trial",
-                                               "movement_to_frame_ms", "diff_over_noise", "error"], cam_rows)):
-        if not data:
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        new = not path.exists() or path.stat().st_size == 0
-        with path.open("a", newline="", encoding="utf-8") as handle:
-            writer = csv.writer(handle)
-            if new:
-                writer.writerow(header)
-            writer.writerows(data)
-    values = [float(r[5]) for r in rows]
-    print(f"{a.condition}: mean {sum(values) / len(values):.0f} ms, max {max(values):.0f} ms, n={len(values)}")
-    return 0
+    p.parse_args(argv)
+    p.error("Direct robot benchmark is blocked pending the shared MG400 gateway.")
 
 
 if __name__ == "__main__":

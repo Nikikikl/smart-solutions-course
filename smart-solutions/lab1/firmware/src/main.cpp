@@ -73,7 +73,7 @@ static const int      BAT_EMPTY_MV = 3300; // treat as 0%
 
 // SoftAP fallback credentials. Password must be >= 8 chars, or "" for open.
 static const char* AP_SSID = "AtomFramer";
-static const char* AP_PASS = "atomframer";
+static char apPassword[17]{};  // ephemeral; shown only on the local display
 
 static const uint16_t DNS_PORT = 53;
 static const uint32_t STA_TIMEOUT_MS = 20000;  // give up on a join after this
@@ -422,7 +422,7 @@ static void showStatus() {
     M5.Display.println(pendingSsid);
   } else if (apActive()) {
     M5.Display.printf("AP %s\n", AP_SSID);
-    if (AP_PASS[0]) M5.Display.printf("pw %s\n", AP_PASS);
+    M5.Display.printf("pw %s\n", apPassword);
     M5.Display.setTextColor(TFT_GREEN, TFT_BLACK);
     M5.Display.println(WiFi.softAPIP().toString());
   } else {
@@ -605,7 +605,9 @@ static void startAP() {
   staConnecting = false;
   dnsServer.stop();
   WiFi.mode(WIFI_AP);
-  WiFi.softAP(AP_SSID, AP_PASS);
+  snprintf(apPassword, sizeof(apPassword), "%08lx%08lx",
+           static_cast<unsigned long>(esp_random()), static_cast<unsigned long>(esp_random()));
+  WiFi.softAP(AP_SSID, apPassword);
   dnsServer.start(DNS_PORT, "*", WiFi.softAPIP());
   logf("SoftAP \"%s\"  http://%s/\n", AP_SSID, WiFi.softAPIP().toString().c_str());
   if (!frameOk) showStatus();  // keep a restored frame on screen; status is on the button

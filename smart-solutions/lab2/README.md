@@ -12,6 +12,10 @@
 [Kontrollnimekiri](#kontrollnimekiri) · [Tööfailid](#tööfailid) ·
 [Arenduspäevik](#arenduspäevik).
 
+**29.11.2026 tarkvara piirang.** Füüsilised käsurajad ootavad ühist
+MG400 lüüsi ja uut kohalikku luba. [NORMAL-i seadistuse ja postkontori turvapiirid](#arenduspäevik) on
+arenduspäevikus. Varasemad tulemused kehtivad kirjeldatud katseseadistuse kohta.
+
 ## Ülevaade
 
 Laboris 1 valiti täht Atomi nupuga ja kohalik jaam edastas töö Dobot
@@ -275,7 +279,7 @@ Lab 2 kaustas, Python 3.11+:
 ```sh
 cd smart-solutions/lab2
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r server/requirements.txt 'requests>=2.32,<3'
+pip install -r server/requirements-dev.txt
 
 # kohalik postkontor (ajutine baas, näidisparoolid)
 env POST_OFFICE_BIND=127.0.0.1 POST_OFFICE_DB=/tmp/lab2-demo.sqlite3 \
@@ -855,6 +859,41 @@ ei muudeta.
   test Atomi lehel, dropleti uuesti ehitamine märkmete järgi.
 * Lahti järgmiseks korraks: teiste liikmete ohutuskinnitused; rõhu näit
   anduriga ühendatud Lab 2 Atomil.
+
+**29.11.2026 — seadistus- ja käsuradade turvapiirid**
+
+- NORMAL-i seadistus avaneb Atomi nupu hoidmisel kaheks minutiks. Ühendu
+  kuval oleva ühekordse parooliga seadistusvõrku ja sisesta sama parool
+  seadistuslehel. Salvesta HTTPS-aadress, seejärel sisesta samas aknas kohaliku
+  USB kaudu üks rida vormingus `$SET_ATOM_KEY <võti>`. Ära lisa võtit
+  terminalilogisse. Vana püsivara seadistusest tuleb võti uuesti sisestada.
+- Aadressi muutmisel kaob vana võtme seos. HTTP arendusrežiimis on lubatud
+  anonüümne `/health`; tööde päringud ja tulemused kasutavad ainult HTTPS-i.
+- Postkontori vorm kontrollib CSRF-tõendit. Teenuse mall lubab ainult
+  loopback-liiklust, et Caddy pääseks Gunicorni juurde. Enne kasutuselevõttu
+  kontrollida päris Linuxis teenuse võrgupiirangut ja HTTPS-vormi.
+- Vana Lab 1 jaam jääb loopbackil simulatsiooniks. Lab 2 vana päristähtede
+  adapter ja otse robotile käske saatnud latentsustest on lukus. Lab 3
+  mock-jaam kasutab olemasolevat `OwnershipModel`-it. Füüsiline lüüs ja
+  katkestuste ohutu käitumine vajavad stendikontrolli.
+
+**29.11.2026 — Atomi seadistuse ja demode lihtsustamine**
+
+- Hoia NORMAL-il nuppu all, et näha seadme püsivat seadistusvõrgu
+  parooli ja lehe aadressi. Parool peidetakse 30 sekundi pärast. Sisesta
+  parool telefoni Wi-Fi seadetes üks
+  kord. Veebivorm kuvab taotluse numbri. Võrdle seda Atomil kuvatava
+  taotlusega ja kinnita lühikese nupuvajutusega. Kahe minuti piir kehtib
+  ainult kinnitamata taotlusele. Valmis töötulemuste saatmine jätkub.
+- Uue SSID korral sisesta selle võrgu parool või märgi võrk avatuks.
+  Kui SSID jääb samaks, säilitab tühi parooliväli senise parooli.
+  Uue Wi-Fi seadistuse rakendamiseks taaskäivita Atom.
+- Atomi töövõti sisestatakse või vahetatakse endiselt kohaliku USB kaudu
+  (`$SET_ATOM_KEY <võti>`) pärast HTTPS-aadressi salvestamist. Atom kuvab
+  võtme muutmise taotluse, kuid ei näita võtit. Kinnita kohapeal.
+- Postkontori vorm töötab mitmes vahekaardis sama CSRF-tõendiga kuni selle
+  aegumiseni. Tähe ja tõstetsükli demo ning korduspäring on kontrollitavad
+  mock-transpordiga. Pärisroboti käsud ootavad kontrollitud ühist lüüsi.
 
 ## Väljundid ja tulemused
 

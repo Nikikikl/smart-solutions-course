@@ -1,11 +1,10 @@
 """Smart Solutions Lab 1 station-side letter receiver.
 
-Dry-run is the default. Real motion requires the explicit ``--execute`` flag,
-a complete calibration and a safe status from the official mg400-base server.
+The standalone server listens on loopback and accepts simulation requests.
 
 Run:
     python -m pip install -r requirements.txt
-    python station.py --host 0.0.0.0 --port 5000
+    python station.py --host 127.0.0.1 --port 5000
 
 Test without Atom:
     python mock_atom.py --url http://127.0.0.1:5000 --letter A
@@ -33,7 +32,7 @@ from letter_paths import (
     get_letter_path,
     load_letter_paths,
 )
-from mg400_client import MG400Client, MG400Error
+from mg400_client import MG400Error
 from motion_plan import MotionAction, build_motion_plan, format_motion_plan
 from robot_calibration import (
     DEFAULT_CALIBRATION_PATH,
@@ -99,8 +98,14 @@ LAST_SEQ: dict[str, int] = {}
 # same event can be retried; once the first move is attempted the record stays.
 EXECUTION_EVENTS: dict[tuple[str, int], ExecutionRecord] = {}
 LETTER_PATHS: LetterPaths = load_letter_paths(CONFIG.letters_path)
-MG400_CLIENT_FACTORY = MG400Client
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+def blocked_gateway(*_args, **_kwargs):
+    raise MG400Error("Standalone MG400 execution is disabled pending the shared gateway.")
+
+
+MG400_CLIENT_FACTORY = blocked_gateway
 TEXT_JOB_SEQ = 0
 # Typewriter cursor for Atom letters on the sheet: paper (left, top) of the
 # next letter cell; None = top-left of the reachable area.
@@ -202,6 +207,13 @@ def validate_message(payload: object) -> tuple[str, str, int, int | None]:
             raise ValueError("atom_sent_ms must be a non-negative integer")
 
     return letter, session, seq, atom_sent_ms
+
+
+@app.before_request
+def limit_legacy_station_to_loopback():
+    host = request.host.partition(":")[0]
+    if request.remote_addr != "127.0.0.1" or host not in {"127.0.0.1", "localhost"}:
+        return {"error": "loopback only"}, 403
 
 
 @app.get("/health")
@@ -850,7 +862,7 @@ def text_status(job_id: int):
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
-    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1"])
     p.add_argument("--port", type=int, default=5000)
     p.add_argument("--log", type=Path, default=Path("data/letter_events.csv"))
     p.add_argument("--letters", type=Path, default=DEFAULT_LETTERS_PATH)
@@ -871,14 +883,17 @@ def parse_args() -> argparse.Namespace:
     mode.add_argument(
         "--execute",
         action="store_true",
-        help="allow MG400 commands after calibration and safety checks",
+        help="legacy option; live execution is blocked pending the shared gateway",
     )
     mode.add_argument(
         "--dry-run",
         action="store_true",
         help="build and print normalized plans without sending robot commands (default)",
     )
-    return p.parse_args()
+    args = p.parse_args()
+    if args.execute:
+        p.error("Standalone live execution is blocked; use the shared Station gateway.")
+    return args
 
 
 if __name__ == "__main__":
@@ -886,7 +901,7 @@ if __name__ == "__main__":
     CONFIG = Config(
         log_path=args.log,
         letters_path=args.letters,
-        dry_run=not args.execute,
+        dry_run=True,
         calibration_path=args.calibration,
         mg400_url=args.mg400_url,
         letter_font=None if args.letter_font.lower() == "none" else args.letter_font,

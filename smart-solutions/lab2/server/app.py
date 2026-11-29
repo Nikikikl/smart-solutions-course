@@ -1,10 +1,13 @@
 """Flask application for the Lab 2 high-level job post-office."""
 
 from datetime import timezone
+import hmac
 import os
+import re
+import secrets
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, jsonify, make_response, redirect, render_template, request, url_for
 
 from .auth import atom_auth_required, user_auth_required
 from .store import JobStore, StateConflict, device_status, iso_utc, utc_now
@@ -36,6 +39,7 @@ def create_app(test_config=None, clock=None):
     app = Flask(__name__)
     default_db = Path(__file__).resolve().parent / "post_office.sqlite3"
     app.config.from_mapping(
+        MAX_CONTENT_LENGTH=16 * 1024,
         DATABASE_PATH=os.environ.get("POST_OFFICE_DB", str(default_db)),
         ATOM_API_KEY=os.environ.get("ATOM_API_KEY"),
         USER_USERNAME=os.environ.get("POST_OFFICE_USER", "lab-user"),
@@ -106,17 +110,44 @@ def create_app(test_config=None, clock=None):
     @app.get("/")
     @user_auth_required
     def index():
-        return render_template(
+        cookie = csrf_cookie_name()
+        existing = csrf_from_cookie()
+        csrf = existing or secrets.token_urlsafe(32)
+        response = make_response(render_template(
             "index.html",
             jobs=store().list_jobs(),
             atom=atom_summary(),
             default_ttl=app.config["DEFAULT_TTL_SECONDS"],
             error=request.args.get("error"),
-        )
+            csrf_token=csrf,
+        ))
+        # __Host- prevents a sibling domain from setting the cookie in production.
+        if not existing:
+            response.set_cookie(
+                cookie, csrf, max_age=3600, httponly=True,
+                secure=request.is_secure, samesite="Strict", path="/",
+            )
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def csrf_cookie_name():
+        return "__Host-postkontor-csrf" if request.is_secure else "postkontor-dev-csrf"
+
+    def csrf_from_cookie():
+        token = request.cookies.get(csrf_cookie_name(), "")
+        return token if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) else ""
 
     @app.post("/jobs")
     @user_auth_required
     def create_job_form():
+        expected = csrf_from_cookie()
+        supplied = request.form.getlist("csrf_token")
+        if (
+            not expected or len(supplied) != 1
+            or not hmac.compare_digest(expected.encode(), supplied[0].encode())
+            or request.headers.get("Sec-Fetch-Site") not in (None, "same-origin")
+        ):
+            return _json_error(403, "invalid_csrf", "Open the post-office page before submitting.")
         try:
             ttl = int(request.form.get("ttl_seconds", ""))
         except ValueError:
@@ -125,7 +156,7 @@ def create_app(test_config=None, clock=None):
             job_type = request.form.get("job", "letter")
             if job_type == "display_image":
                 # Inactive legacy fields may be present when JavaScript is disabled.
-                if set(request.form) - {"job", "image_id", "letter", "routine", "ttl_seconds"}:
+                if set(request.form) - {"job", "image_id", "letter", "routine", "ttl_seconds", "csrf_token"}:
                     raise ValidationError("unexpected_field", "request contains unsupported form fields.")
                 if len(request.form.getlist("image_id")) != 1:
                     raise ValidationError(

@@ -386,10 +386,8 @@ def test_unknown_job_returns_json_404(client, user_headers):
     assert response.get_json()["error"]["code"] == "job_not_found"
 
 
-def test_user_page_creates_and_lists_letter_job(client, user_headers):
-    created = client.post(
-        "/jobs",
-        headers=user_headers,
+def test_user_page_creates_and_lists_letter_job(client, user_headers, submit_form):
+    created = submit_form(
         data={"job": "letter", "letter": "B", "ttl_seconds": "60"},
     )
     assert created.status_code == 302
@@ -399,10 +397,8 @@ def test_user_page_creates_and_lists_letter_job(client, user_headers):
     assert b"Lab 2 postkontor" in page.data
 
 
-def test_user_page_creates_predefined_pick_place_job(client, user_headers):
-    created = client.post(
-        "/jobs",
-        headers=user_headers,
+def test_user_page_creates_predefined_pick_place_job(client, user_headers, submit_form):
+    created = submit_form(
         data={
             "job": "pick_place",
             "routine": "source_to_finished",
@@ -423,3 +419,36 @@ def test_startup_refuses_missing_required_secrets(tmp_path, monkeypatch):
         create_app(dict(common, ATOM_API_KEY=None, USER_PASSWORD="configured"))
     with pytest.raises(RuntimeError, match="POST_OFFICE_PASSWORD"):
         create_app(dict(common, ATOM_API_KEY="configured", USER_PASSWORD=None))
+
+
+def test_postkontor_form_requires_same_origin_csrf_token(client, user_headers):
+    body = {"job": "letter", "letter": "A", "ttl_seconds": "60"}
+    response = client.get("/", headers=user_headers, base_url="https://localhost")
+    assert response.status_code == 200
+    cookie = response.headers["Set-Cookie"]
+    assert cookie.startswith("__Host-postkontor-csrf=")
+    assert all(flag in cookie for flag in ("Secure", "HttpOnly", "SameSite=Strict"))
+    token = client.get_cookie("__Host-postkontor-csrf").value
+    assert token.encode() in response.data
+    for payload, headers in (
+        (body, user_headers),
+        (dict(body, csrf_token="wrong"), user_headers),
+        (dict(body, csrf_token=token), dict(user_headers, **{"Sec-Fetch-Site": "cross-site"})),
+    ):
+        result = client.post("/jobs", headers=headers, data=payload, base_url="https://localhost")
+        assert result.status_code == 403
+    assert client.get("/api/jobs", headers=user_headers).get_json()["jobs"] == []
+    assert client.post("/jobs", headers=user_headers, data=dict(body, csrf_token=token),
+                       base_url="https://localhost").status_code == 302
+
+
+def test_form_token_survives_multiple_tabs(client, user_headers):
+    url = "https://localhost"
+    first_tab = client.get("/", base_url=url, headers=user_headers)
+    token = client.get_cookie("__Host-postkontor-csrf").value
+    second_tab = client.get("/", base_url=url, headers=user_headers)
+    assert token.encode() in first_tab.data and token.encode() in second_tab.data
+    assert "Set-Cookie" not in second_tab.headers
+    for letter in ("A", "B"):
+        payload = {"job": "letter", "letter": letter, "ttl_seconds": "60", "csrf_token": token}
+        assert client.post("/jobs", base_url=url, headers=user_headers, data=payload).status_code == 302

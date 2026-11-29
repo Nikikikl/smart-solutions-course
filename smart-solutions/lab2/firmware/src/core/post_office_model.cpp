@@ -88,7 +88,36 @@ ValidationResult validateJob(const Job& job, int64_t nowEpoch, bool clockAvailab
   return {ValidationCode::Ok, "ok"};
 }
 
-ConfigResult validateConfig(const ConfigInput& config) {
+WifiPasswordChange wifiPasswordChange(bool hasSsid, bool sameSsid, bool hasPassword, bool open) {
+  if (!hasSsid) return hasPassword || open ? WifiPasswordChange::Reject : WifiPasswordChange::Keep;
+  if (open) return hasPassword ? WifiPasswordChange::Reject : WifiPasswordChange::Clear;
+  if (hasPassword) return WifiPasswordChange::Set;
+  return sameSsid ? WifiPasswordChange::Keep : WifiPasswordChange::Reject;
+}
+
+bool SetupApproval::stage(uint32_t now) {
+  if (active(now)) return false;
+  if (++generation_ == 0) ++generation_;
+  openedAt_ = now;
+  pending_ = true;
+  return true;
+}
+
+bool SetupApproval::confirm(uint32_t generation, uint32_t now) {
+  if (!active(now) || generation != generation_) return false;
+  clear();
+  return true;
+}
+
+bool canSendAtomBearer(const char* url) {
+  return startsWith(url, "https://");
+}
+
+bool canRetainAtomKey(const char* currentUrl, const char* newUrl) {
+  return canSendAtomBearer(newUrl) && currentUrl != nullptr && strcmp(currentUrl, newUrl) == 0;
+}
+
+ConfigResult validateConfig(const ConfigInput& config, bool requireAtomKey) {
   if (config.serverUrl == nullptr || config.serverUrl[0] == '\0') {
     return {ConfigCode::MissingServerUrl, "server_url_required"};
   }
@@ -97,11 +126,12 @@ ConfigResult validateConfig(const ConfigInput& config) {
     return {ConfigCode::InvalidServerUrl, "invalid_server_url"};
   }
   for (size_t i = 0; i < urlLength; ++i) {
-    if (isspace(static_cast<unsigned char>(config.serverUrl[i]))) {
+    const unsigned char c = config.serverUrl[i];
+    if (c <= 0x20 || c >= 0x7f || strchr("@?#\\", c)) {
       return {ConfigCode::InvalidServerUrl, "invalid_server_url"};
     }
   }
-  const bool https = startsWith(config.serverUrl, "https://");
+  const bool https = canSendAtomBearer(config.serverUrl);
   const bool http = startsWith(config.serverUrl, "http://");
   if (!https && !http) return {ConfigCode::InvalidServerUrl, "invalid_server_url"};
   const char* authority = config.serverUrl + (https ? 8 : 7);
@@ -111,7 +141,7 @@ ConfigResult validateConfig(const ConfigInput& config) {
   if (http && !config.allowDevHttp) {
     return {ConfigCode::HttpRequiresDevMode, "http_requires_dev_mode"};
   }
-  if (config.atomKey == nullptr || config.atomKey[0] == '\0') {
+  if (requireAtomKey && (config.atomKey == nullptr || config.atomKey[0] == '\0')) {
     return {ConfigCode::MissingAtomKey, "atom_key_required"};
   }
   if (config.pollIntervalMs < kMinPollIntervalMs ||

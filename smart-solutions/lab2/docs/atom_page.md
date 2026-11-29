@@ -22,22 +22,25 @@ Rõhukalibratsiooni püsivuse ja võrgu taastumise katsed on ootel.
 
 ## Seaded ja testid Atomi lehel
 
-Kõik allolev on samal Atomi lehel (`/`); eraldi lehte ei ole.
+Seaded on samal Atomi lehel (`/`). Hoia nuppu all, et näha püsivat
+seadistusvõrgu parooli ja aadressi. Ühenda telefon selle võrguga. Võrdle
+veebis näidatud taotluse numbrit Atomi ekraaniga ja kinnita lühikese
+nupuvajutusega. Ootel taotlus aegub kahe minutiga. Valmis töötulemuste
+saatmine jätkub seadistuse ajal.
 
 | Plokk | Väli või nupp | Mida teeb |
 | :--- | :--- | :--- |
-| Postkontor | `Wi-Fi SSID`, `Wi-Fi password` | Wi-Fi võrk, kuhu Atom ühendub |
+| Postkontor | `Wi-Fi SSID`, `Wi-Fi password` ja avatud võrgu valik | Uue SSID jaoks sisesta uus parool või vali avatud võrk |
 | Postkontor | `Post-office URL` | serveri aadress |
-| Postkontor | `Atom API key` | Atomi võti; lehel ei näidata, tühi väli jätab salvestatud võtme alles |
 | Postkontor | `Polling interval (ms)` | küsimisvahe, 250–60 000 ms |
-| Postkontor | `Allow HTTP for local development only` | lubab `http://` ainult kohalikuks arenduseks |
-| Postkontor | `SAVE SETTINGS` | salvestab ülaltoodu NVS-i |
+| Postkontor | `Allow anonymous HTTP /health for local development` | HTTP on ainult autentimata tervisepäringule |
+| Postkontor | `SAVE SETTINGS` | valmistab ette taotluse, salvestab pärast kohalikku kinnitust |
 | Postkontor | `TEST SERVER HEALTH` | teeb ühe `GET /health` kõne ja näitab tulemust, HTTP koodi ja serveri vastust |
 | Rõhuandur | `Calibration verified and enabled` | lülitab V ja kPa arvutuse sisse |
 | Rõhuandur | `Andur on ühendatud ja juhtmestik kontrollitud` | kohalik kinnitus, ainult RAM-is kuni taaskäivituseni |
 | Rõhuandur | `ADC voltage scale (V/count)`, `ADC voltage offset (V)` | ADC koodi teisendus G5 pingeks |
 | Rõhuandur | `Pressure scale (kPa/V)`, `Pressure offset (kPa)` | G5 pinge teisendus absoluutrõhuks |
-| Rõhuandur | `SAVE PRESSURE SETTINGS` | salvestab neli konstanti NVS-i |
+| Rõhuandur | `SAVE PRESSURE SETTINGS` | salvestab kalibratsiooni pärast kohalikku kinnitust |
 | Rõhuandur | `FILL DA LAB 2 DEFAULTS` | täidab väljad Andmehõive Lab 2 vaikeväärtustega; salvestamiseks vajutada `SAVE PRESSURE SETTINGS` |
 | Rõhuandur | `TEST PRESSURE SENSOR` | näitab ühe proovi toorest ADC lugemit, pinget ja kPa kõrvuti |
 
@@ -46,24 +49,25 @@ Kõik allolev on samal Atomi lehel (`/`); eraldi lehte ei ole.
 | Väli | Eesmärk | Salvestamine ja turve |
 | :--- | :--- | :--- |
 | `Post-office server address` | production HTTPS baasaadress | seadmes; valideerida skeem ja pikkus |
-| `Atom authentication key` | Atomi API autentimine | seadmes; UI ei loe olemasolevat võtit tagasi ega logi seda |
+| Kohalik USB, `$SET_ATOM_KEY <võti>` | Atomi API võtme sisestamine ja vahetamine | pärast HTTPS-aadressi salvestamist ja Atomi nupul kinnitamist |
 | `Polling interval` | tööde küsimise intervall millisekundites | seadmes; tarkvarapiir 250–60 000 ms, lõplik väärtus vajab võrgukatset |
-| `Allow local HTTP development` | lubab teadlikult ainult lokaalse `http://` arenduse | production'is väljas; HTTPS vajab päris hosti CA-d |
+| HTTP tervisekontroll | lubab anonüümse `/health` päringu | tööde päringud ja tulemused vajavad kontrollitud HTTPS-i |
 
 Serveri aadress ei ole sama mis Labori 1 lokaalse jaama aadress. Atom pollib
 dropletit väljamineva HTTPS-ühendusega ja edastab saadud kõrgtaseme töö
 Labori 1 lokaalsesse kanalisse.
 
-Salvestusvastus ei tohi sisaldada autentimisvõtit. Tühi võtmeväli tähendab
-„jäta olemasolev võti muutmata“, kui serveri aadressi/seadme identiteeti ei
-muudeta. Võtme teadlikuks eemaldamiseks peab olema eraldi kinnitatav tegevus.
+Veebivorm ei võta töövõtit vastu ega väljasta seda. Kui HTTPS-aadress jääb
+samaks, säilib sellega seotud võti. Aadressi muutmisel tuleb sisestada uus
+võti. NORMAL loeb vajadusel vana püsivara Wi-Fi seadeid ja salvestab uue
+SSID ning parooli koos. Varasem püsivara loeb endiselt oma varasemaid
+seadeid. Pärast Wi-Fi muutmist taaskäivita Atom.
 
 ## Postkontori test
 
 Lehel on nupp `TEST SERVER HEALTH`, mis teeb ühe `GET /health` testpäringu ilma
-polli või claim'ita. Firmware lisab seadistatud bearer-päise, kuid praeguse
-serveri `/health` endpoint on avalik ega valideeri Atomi võtit. Seega kontrollib
-nupp aadressi, TLS-i ja HTTP tervisevastust; Atomi autentimist kontrollivad
+polli, claim'i ja bearer-päiseta. Nupp kontrollib aadressi, HTTPS-i korral
+TLS-i ning serveri tervisevastust. Atomi autentimist kontrollivad tööde
 poll/result päringud. Round-trip aja ning viimase õnnestunud polli kuvamine on
 veel TODO.
 

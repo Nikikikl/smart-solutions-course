@@ -41,6 +41,7 @@
         <p class="section-description" data-i18n="form.description">Vali töö ja määra, kui kaua see võib järjekorras oodata.</p>
         {% if error %}{% include '_form_error.html' %}{% endif %}
         <form method="post" action="{{ url_for('create_job_form') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div class="form-grid">
             <div class="form-field">
               <label for="job" data-i18n="form.job">Töö tüüp</label>

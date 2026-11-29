@@ -13,11 +13,13 @@ button{margin:.4rem .4rem .4rem 0;padding:.5rem}.note{color:#555}.error{color:#a
 <p class="note">Post-office settings foundation. Hardware validation is TODO.</p>
 <label>Wi-Fi SSID<input id="ssid" autocomplete="off"></label>
 <label>Wi-Fi password<input id="wifiPass" type="password" autocomplete="new-password"></label>
+<label><input id="wifiOpen" type="checkbox" style="width:auto"> Connect to an open Wi-Fi network</label>
 <label>Post-office URL<input id="serverUrl" placeholder="https://lab.example"></label>
-<label>Atom API key<input id="atomKey" type="password" autocomplete="new-password"
- placeholder="leave blank to keep stored key"></label>
+<p class="note">Hold the Atom button to show its setup Wi-Fi password. Join that
+ network and open the address on the display. Review the request on the Atom and tap
+ once to save it. Use local USB only to enter or rotate the Atom API key.</p>
 <label>Polling interval (ms)<input id="pollMs" type="number" min="250" max="60000"></label>
-<label><input id="devHttp" type="checkbox" style="width:auto"> Allow HTTP for local development only</label>
+<label><input id="devHttp" type="checkbox" style="width:auto"> Allow anonymous HTTP /health for local development</label>
 <button onclick="save()">SAVE SETTINGS</button><button onclick="testServer()">TEST SERVER HEALTH</button>
 <p id="status"></p><hr>
 <p class="note">The test performs one GET /health request. It never polls or claims a robot job.</p>
@@ -39,18 +41,37 @@ button{margin:.4rem .4rem .4rem 0;padding:.5rem}.note{color:#555}.error{color:#a
 </div>
 <script>
 const statusEl=document.getElementById('status');
+let setupToken='';
+const setupHeaders=()=>({'X-Local-Setup':setupToken});
+async function showSave(response, status){
+  const body=await response.json();
+  if(!response.ok){status.textContent=body.error; status.className='error'; return}
+  const id=body.pending;
+  status.className='note';
+  status.textContent='Request '+id+': check the Atom display and tap to confirm.';
+  for(let i=0;i<122;i++){
+    await new Promise(done=>setTimeout(done,1000));
+    const result=await (await fetch('/settings',{cache:'no-store'})).json();
+    if(result.setup_request!==id){status.textContent='Request changed; review settings.'; return}
+    if(result.setup_status==='pending')continue;
+    status.textContent=result.setup_status==='saved_wifi_restart'
+      ?'Saved. Restart the Atom to apply Wi-Fi settings.'
+      :result.setup_status==='saved'?'Saved.':result.setup_status;
+    return;
+  }
+  status.textContent='Request expired.';
+}
 async function load(){try{const r=await fetch('/settings');const s=await r.json();
-ssid.value=s.ssid||'';serverUrl.value=s.server_url||'';pollMs.value=s.poll_interval_ms||1000;
+setupToken=s.setup_token||'';ssid.value=s.ssid||'';serverUrl.value=s.server_url||'';pollMs.value=s.poll_interval_ms||1000;
 devHttp.checked=!!s.dev_http;statusEl.textContent='Mode: '+s.wifi_mode+' · '+s.post_office_status;
 }catch(e){statusEl.textContent='Load failed: '+e.message;statusEl.className='error'}
 await loadPressure()}
 async function save(){const f=new URLSearchParams();f.set('ssid',ssid.value.trim());
-f.set('wifi_pass',wifiPass.value);f.set('server_url',serverUrl.value.trim());
-f.set('atom_key',atomKey.value);f.set('poll_interval_ms',pollMs.value);
+f.set('wifi_pass',wifiPass.value);f.set('wifi_open',wifiOpen.checked?'1':'0');f.set('server_url',serverUrl.value.trim());
+f.set('poll_interval_ms',pollMs.value);
 f.set('dev_http',devHttp.checked?'1':'0');const r=await fetch('/settings',{method:'POST',
-headers:{'Content-Type':'application/x-www-form-urlencoded'},body:f});const t=await r.text();
-statusEl.textContent=t;statusEl.className=r.ok?'':'error';wifiPass.value='';atomKey.value=''}
-async function testServer(){statusEl.textContent='Testing health endpoint…';try{const r=await fetch('/test/post-office',{method:'POST'});
+headers:{...setupHeaders(),'Content-Type':'application/x-www-form-urlencoded'},body:f});wifiPass.value='';wifiOpen.checked=false;await showSave(r,statusEl)}
+async function testServer(){statusEl.textContent='Testing health endpoint…';try{const r=await fetch('/test/post-office',{method:'POST',headers:setupHeaders()});
 const p=await r.json();statusEl.textContent=p.result+' · HTTP '+(p.http_status??'—')+' · server answered: '+(p.server_response||'(no response)');
 statusEl.className=r.ok?'':'error'}catch(e){statusEl.textContent='Server test failed: '+e.message;statusEl.className='error'}}
 let pressureDefaults=null;
@@ -63,8 +84,8 @@ async function savePressure(){const f=new URLSearchParams();f.set('pressure_cali
 f.set('sensor_confirmed',sensorConfirmed.checked?'1':'0');
 f.set('volts_per_count',voltsPerCount.value);f.set('voltage_offset_v',voltageOffset.value);
 f.set('kpa_per_volt',kpaPerVolt.value);f.set('pressure_offset_kpa',pressureOffset.value);
-const r=await fetch('/pressure/settings',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:f});
-const t=await r.text();pressureStatus.textContent=t;pressureStatus.className=r.ok?'note':'error';if(r.ok)await loadPressure()}
+const r=await fetch('/pressure/settings',{method:'POST',headers:{...setupHeaders(),'Content-Type':'application/x-www-form-urlencoded'},body:f});
+await showSave(r,pressureStatus)}
 function fillPressureDefaults(){if(!pressureDefaults)return;pressureCalibrated.checked=true;
 voltsPerCount.value=pressureDefaults.volts_per_count;voltageOffset.value=pressureDefaults.voltage_offset_v;
 kpaPerVolt.value=pressureDefaults.kpa_per_volt;pressureOffset.value=pressureDefaults.pressure_offset_kpa;

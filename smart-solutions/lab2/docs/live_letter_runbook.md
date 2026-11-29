@@ -1,5 +1,10 @@
 # Kontrollitud Lab 2 letter-katse
 
+> **Ajalooline katsejuhend.** Allolevad `--execute` ja `--allow-live-letter`
+> käsud on praeguses tarkvaras blokeeritud. Kasuta tarkvarakatseks [Lab 2
+> offline-demot](../README.md#kiirstart-ilma-riistvarata). Päriskäsud
+> eeldavad ühist MG400 lüüsi ja uut kohalikku luba.
+
 See on käivitusjuhend, mitte päriskatse tulemus. Live-rada kasutab ainult
 olemasolevat Lab 1 jaama: Atom → Lab 2 adapter → Lab 1 HTTP → MG400.
 Vaikimisi on täitmine keelatud; `--allow-mock-jobs` jääb ainult mock-režiimiks.

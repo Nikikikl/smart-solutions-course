@@ -102,3 +102,24 @@ class StationDryRunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+def test_cli_stays_on_loopback_and_refuses_legacy_execute(monkeypatch):
+    import sys
+    import pytest
+
+    monkeypatch.setattr(sys, "argv", ["station"])
+    assert station.parse_args().host == "127.0.0.1"
+    for options in (["--host", "0.0.0.0"], ["--execute"]):
+        monkeypatch.setattr(sys, "argv", ["station", *options])
+        with pytest.raises(SystemExit) as exc:
+            station.parse_args()
+        assert exc.value.code == 2
+
+
+def test_legacy_server_refuses_non_loopback_and_foreign_host():
+    client = station.app.test_client()
+    assert client.get("/health").status_code == 200
+    assert client.get("/health", environ_overrides={"REMOTE_ADDR": "192.0.2.5"}).status_code == 403
+    assert client.get("/health", headers={"Host": "other.test"}).status_code == 403

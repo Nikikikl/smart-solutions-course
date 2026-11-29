@@ -96,3 +96,17 @@ def create_pick_place(client, user_headers):
         )
 
     return create
+
+
+@pytest.fixture
+def submit_form(client, user_headers):
+    def post(data, **options):
+        from werkzeug.datastructures import MultiDict
+
+        page = client.get("/", headers=user_headers)
+        assert page.status_code == 200
+        payload = MultiDict(data)
+        payload.add("csrf_token", client.get_cookie("postkontor-dev-csrf").value)
+        return client.post("/jobs", headers=user_headers, data=payload, **options)
+
+    return post

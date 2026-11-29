@@ -1,6 +1,7 @@
 -r requirements.txt
 
-requests>=2.32,<3
-pytest>=8,<9
+requests==2.34.2
+urllib3==2.8.0
+pytest==9.0.3
 pyserial>=3.5,<4
-opencv-python-headless>=4.10,<5
+opencv-python-headless==4.14.0.94

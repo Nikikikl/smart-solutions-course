@@ -43,19 +43,38 @@ def forbid_hardware_and_network(monkeypatch):
     usb.assert_not_called()
 
 
-@pytest.mark.parametrize("local,exclusive", [(False, False), (False, True), (True, False), (1, True)])
+def run_legacy_with_fakes(args):
+    """Exercise the old adapter contract without giving the real CLI a transport."""
+    try:
+        with StationProcessLock(args.database) as lock:
+            store = StationJobStore(lock.database_path)
+            if store.interlock_job_id() is not None:
+                return 1
+            with requests.Session() as transport:
+                adapter = module.StationAdapter(
+                    store, executor=Lab1LetterExecutor(args.lab1_url, transport=transport),
+                    pick_place_executor=module.MockPickPlaceExecutor(ready=False),
+                    local_execution_enabled=True, live_letter_integration=True,
+                )
+                module.run_serial_forever(args.port, args.baud, adapter)
+    except ValueError:
+        return 2
+    return 0
+
+
+@pytest.mark.parametrize("local,exclusive", [(False, False), (False, True), (True, False), (1, True), (True, True)])
 def test_missing_local_permission_refuses_before_lock_store_session_or_usb(tmp_path, monkeypatch, local, exclusive):
     args = arguments(tmp_path, confirm_local_safety=local, confirm_exclusive_control=exclusive)
     monkeypatch.setattr(module, "parse_args", lambda: args)
     denied = mock.Mock(side_effect=AssertionError("startup must not advance"))
     monkeypatch.setattr(module, "StationProcessLock", denied)
     monkeypatch.setattr(module, "StationJobStore", denied)
-    monkeypatch.setattr(module.requests, "Session", denied)
+    monkeypatch.setattr(requests, "Session", denied)
     assert module.main() == 2
     denied.assert_not_called()
 
 
-def test_live_cli_uses_real_configured_session_and_preserves_claim_before_post(tmp_path, monkeypatch):
+def test_mock_transport_preserves_session_configuration_and_preserves_claim_before_post(tmp_path, monkeypatch):
     args = arguments(tmp_path)
     calls, closed = [], []
     close = requests.Session.close
@@ -113,11 +132,10 @@ def test_live_cli_uses_real_configured_session_and_preserves_claim_before_post(t
         assert adapter.pick_place_executor.calls == []
         assert calls == ["POST", "GET"]
 
-    monkeypatch.setattr(module, "parse_args", lambda: args)
     monkeypatch.setattr(requests.Session, "request", fake_request)
     monkeypatch.setattr(requests.Session, "close", record_close)
     monkeypatch.setattr(module, "run_serial_forever", fake_usb)
-    assert module.main() == 0
+    assert run_legacy_with_fakes(args) == 0
     assert len(closed) == 1 and calls == ["POST", "GET"]
     with StationProcessLock(args.database):
         pass
@@ -129,9 +147,8 @@ def test_live_startup_refuses_existing_interlock_before_session_or_usb(tmp_path,
     job = AtomLetterJob("A", "post-office", 1, "old-job").for_lab1()
     assert store.claim_live(job, local_execution_enabled=True).action == "execute"
     session = mock.Mock(side_effect=AssertionError("HTTP session must not start"))
-    monkeypatch.setattr(module, "parse_args", lambda: args)
-    monkeypatch.setattr(module.requests, "Session", session)
-    assert module.main() == 1
+    monkeypatch.setattr(requests, "Session", session)
+    assert run_legacy_with_fakes(args) == 1
     session.assert_not_called()
     assert store.interlock_job_id() == "old-job"
     assert store.get("old-job").reason == "ambiguous_after_restart"
@@ -140,8 +157,7 @@ def test_live_startup_refuses_existing_interlock_before_session_or_usb(tmp_path,
 @pytest.mark.parametrize("url", ["http://localhost:5000", "https://127.0.0.1:5000",
                                   "http://192.0.2.1:5000", "http://127.0.0.1:5000/path"])
 def test_bad_endpoint_never_opens_usb_or_requests(tmp_path, monkeypatch, url):
-    monkeypatch.setattr(module, "parse_args", lambda: arguments(tmp_path, lab1_url=url))
-    assert module.main() == 2
+    assert run_legacy_with_fakes(arguments(tmp_path, lab1_url=url)) == 2
 
 
 def test_session_and_process_lock_close_when_usb_loop_raises(tmp_path, monkeypatch):
@@ -156,11 +172,10 @@ def test_session_and_process_lock_close_when_usb_loop_raises(tmp_path, monkeypat
     def fail_usb(*args):
         raise RuntimeError("synthetic USB failure")
 
-    monkeypatch.setattr(module, "parse_args", lambda: args)
     monkeypatch.setattr(module, "run_serial_forever", fail_usb)
     monkeypatch.setattr(requests.Session, "close", record_close)
     with pytest.raises(RuntimeError, match="synthetic"):
-        module.main()
+        run_legacy_with_fakes(args)
     assert len(sessions) == 1
     with StationProcessLock(args.database):
         pass
@@ -181,10 +196,9 @@ def test_live_transport_error_persists_refusal_and_blocks_next_job(tmp_path, mon
         blocked = json.loads(adapter.handle_line(message("synthetic-letter-2")))["post_office_result"]
         assert blocked["reason"] == "executor_busy" and calls == ["POST"]
 
-    monkeypatch.setattr(module, "parse_args", lambda: args)
     monkeypatch.setattr(requests.Session, "request", fake_request)
     monkeypatch.setattr(module, "run_serial_forever", fake_usb)
-    assert module.main() == 0
+    assert run_legacy_with_fakes(args) == 0
 
 
 def test_cli_defaults_and_mutually_exclusive_modes(monkeypatch):
@@ -197,3 +211,25 @@ def test_cli_defaults_and_mutually_exclusive_modes(monkeypatch):
     with pytest.raises(SystemExit) as error:
         module.parse_args()
     assert error.value.code == 2
+
+
+
+def test_mock_cli_rehearses_letter_pick_and_replayed_result(tmp_path, monkeypatch):
+    args = arguments(tmp_path, allow_live_letter=False, allow_mock_jobs=True)
+    monkeypatch.setattr(module, "parse_args", lambda: args)
+
+    def fake_usb(port, baud, adapter):
+        line = message()
+        result = adapter.handle_line(line)
+        assert json.loads(result)["post_office_result"]["status"] == "done"
+        assert adapter.handle_line(line) == result
+        pick = json.loads(line)
+        pick.pop("letter")
+        pick.update(job="pick_place", routine="source_to_finished", job_id="synthetic-pick-1", seq=2)
+        result = json.loads(adapter.handle_line(json.dumps(pick)))["post_office_result"]
+        assert result["status"] == "done"
+        assert len(adapter.executor.calls) == len(adapter.pick_place_executor.calls) == 1
+        assert adapter.store.interlock_job_id() is None
+
+    monkeypatch.setattr(module, "run_serial_forever", fake_usb)
+    assert module.main() == 0

@@ -156,10 +156,14 @@ String PostOfficeClient::endpoint(const String& path) const {
   return base + path;
 }
 
-bool PostOfficeClient::transportReady(String& reason) const {
+bool PostOfficeClient::transportReady(String& reason, bool healthOnly) const {
+  if (!healthOnly && !canSendAtomBearer(settings_.serverUrl.c_str())) {
+    reason = "https_required_for_atom_jobs";
+    return false;
+  }
   const ConfigInput input{settings_.serverUrl.c_str(), settings_.atomKey.c_str(),
                           settings_.pollIntervalMs, settings_.allowDevHttp};
-  const ConfigResult validation = validateConfig(input);
+  const ConfigResult validation = validateConfig(input, !healthOnly);
   if (!validation.ok()) {
     reason = validation.reason;
     return false;
@@ -200,21 +204,14 @@ int PostOfficeClient::postJson(const String& path, const String& payload, String
     code = http.POST(payload);
     if (code > 0) response = http.getString();
     http.end();
-  } else {
-    WiFiClient client;
-    if (!http.begin(client, url)) return -1;
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("Authorization", "Bearer " + settings_.atomKey);
-    code = http.POST(payload);
-    if (code > 0) response = http.getString();
-    http.end();
   }
   return code;
 }
 
 int PostOfficeClient::get(const String& path, String& response) {
   String reason;
-  if (!transportReady(reason)) {
+  const bool healthOnly = path == "/health";
+  if (!transportReady(reason, healthOnly)) {
     setStatus(reason);
     return -1;
   }
@@ -228,14 +225,13 @@ int PostOfficeClient::get(const String& path, String& response) {
   if (url.startsWith("https://")) {
     ValidityCheckedClient client(rootCa_);
     if (!http.begin(client, url)) return -1;
-    http.addHeader("Authorization", "Bearer " + settings_.atomKey);
+    if (!healthOnly) http.addHeader("Authorization", "Bearer " + settings_.atomKey);
     code = http.GET();
     if (code > 0) response = http.getString();
     http.end();
   } else {
     WiFiClient client;
     if (!http.begin(client, url)) return -1;
-    http.addHeader("Authorization", "Bearer " + settings_.atomKey);
     code = http.GET();
     if (code > 0) response = http.getString();
     http.end();
@@ -389,7 +385,7 @@ void PostOfficeClient::sendPendingResult(uint32_t nowMs) {
   }
 }
 
-void PostOfficeClient::tick(uint32_t nowMs) {
+void PostOfficeClient::tick(uint32_t nowMs, bool acceptNewJobs) {
   if (state_ == nullptr || bridge_ == nullptr) return;
   if (!state_->healthy()) { setStatus("nvs_state_error"); return; }
   const PendingResult pending = state_->pendingResult();
@@ -411,7 +407,7 @@ void PostOfficeClient::tick(uint32_t nowMs) {
       return;
     }
   }
-  if (!state_->canPoll()) return;
+  if (!acceptNewJobs || !state_->canPoll()) return;
   if (static_cast<int32_t>(nowMs - nextPollAtMs_) < 0) return;
   nextPollAtMs_ = nowMs + settings_.pollIntervalMs;
   pollOnce(nowMs);

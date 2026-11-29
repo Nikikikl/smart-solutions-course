@@ -99,6 +99,8 @@ def test_systemd_uses_local_gunicorn_and_separate_writable_state():
     assert "server.wsgi:app" in unit
     assert "--bind 127.0.0.1:5001" in unit
     assert "EnvironmentFile=/etc/smart-solutions-lab2/env" in unit
+    assert "IPAddressDeny=any" in unit
+    assert "IPAddressAllow=localhost" in unit
     assert "ReadWritePaths=/var/lib/smart-solutions-lab2" in unit
     assert "0.0.0.0" not in unit
 

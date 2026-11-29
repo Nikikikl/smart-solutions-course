@@ -28,9 +28,10 @@ bool render(const Image& image) {
   return true;  // Transfer completed; optical success still requires a real LCD test.
 }
 
-void showStatus(const char* heading, const char* detail) {
+void showStatus(const char* heading, const char* detail, bool replaceImage) {
   std::lock_guard<std::mutex> lock(panelMutex);
-  if (imageVisible) return;
+  if (imageVisible && !replaceImage) return;
+  imageVisible = false;
   M5.Display.fillScreen(TFT_BLACK);
   M5.Display.setTextColor(TFT_GREEN, TFT_BLACK);
   M5.Display.setTextSize(1);

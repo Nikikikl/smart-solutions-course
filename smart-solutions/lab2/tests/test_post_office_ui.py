@@ -41,6 +41,10 @@ def test_page_has_labeled_unchanged_form_contract(client, user_headers):
     assert form["attrs"]["action"] == "/jobs"
     fields = [node for node in page.tagged("input") + page.tagged("select")
               if form in node["parents"]]
+    hidden = [node for node in fields if node["attrs"].get("type") == "hidden"]
+    assert len(hidden) == 1 and hidden[0]["attrs"]["name"] == "csrf_token"
+    assert hidden[0]["attrs"]["value"]
+    fields = [node for node in fields if node not in hidden]
     assert {node["attrs"]["name"] for node in fields} == {
         "job", "letter", "routine", "image_id", "ttl_seconds"
     }
@@ -76,11 +80,9 @@ def test_page_has_labeled_unchanged_form_contract(client, user_headers):
      ("display_image", "Z", "lab2_check", {"image_id": "lab2_check"})],
 )
 def test_form_submits_both_job_types_with_all_visible_fields(
-    client, user_headers, job_type, letter, image_id, expected
+    client, user_headers, submit_form, job_type, letter, image_id, expected
 ):
-    response = client.post(
-        "/jobs", headers=user_headers,
-        data={"job": job_type, "letter": letter,
+    response = submit_form(data={"job": job_type, "letter": letter,
               "routine": "source_to_finished", "image_id": image_id, "ttl_seconds": "30"},
         follow_redirects=True,
     )
@@ -94,10 +96,8 @@ def test_form_submits_both_job_types_with_all_visible_fields(
     assert jobs[0]["id"] in page.tagged("table")[0]["text"]
 
 
-def test_invalid_form_still_shows_error_and_does_not_create_job(client, user_headers):
-    response = client.post(
-        "/jobs", headers=user_headers,
-        data={"job": "letter", "letter": "!", "ttl_seconds": "60"},
+def test_invalid_form_still_shows_error_and_does_not_create_job(client, user_headers, submit_form):
+    response = submit_form(data={"job": "letter", "letter": "!", "ttl_seconds": "60"},
         follow_redirects=True,
     )
     page = Page(response.get_data(as_text=True))
@@ -395,11 +395,10 @@ def test_unknown_error_is_never_treated_as_a_translation_key(client, user_header
 
 
 @pytest.mark.parametrize("image_id", ["lab2_logo", "lab2_check"])
-def test_display_image_form_matches_api_and_history_is_localized(client, user_headers, translations, image_id):
+def test_display_image_form_matches_api_and_history_is_localized(client, user_headers, submit_form, translations, image_id):
     api = client.post("/api/jobs", headers=user_headers,
                       json={"job": "display_image", "arg": {"image_id": image_id}, "ttl_seconds": 30})
-    form = client.post("/jobs", headers=user_headers,
-                       data={"job": "display_image", "image_id": image_id, "ttl_seconds": "30"})
+    form = submit_form(data={"job": "display_image", "image_id": image_id, "ttl_seconds": "30"})
     assert api.status_code == 201 and form.status_code == 302
     jobs = client.get("/api/jobs", headers=user_headers).get_json()["jobs"]
     assert len(jobs) == 2
@@ -422,9 +421,8 @@ def test_display_image_form_matches_api_and_history_is_localized(client, user_he
     ({"image_id": "unknown"}, "error.image"),
     ({"image_id": "lab2_logo", "pump": "suck"}, "error.fields"),
 ])
-def test_bad_image_form_is_localized_and_never_creates_job(client, user_headers, translations, data, key):
-    response = client.post("/jobs", headers=user_headers,
-                           data={"job": "display_image", "ttl_seconds": "60", **data}, follow_redirects=True)
+def test_bad_image_form_is_localized_and_never_creates_job(client, user_headers, submit_form, translations, data, key):
+    response = submit_form(data={"job": "display_image", "ttl_seconds": "60", **data}, follow_redirects=True)
     assert response.status_code == 200
     page = Page(response.get_data(as_text=True))
     assert any(node["attrs"].get("data-i18n") == key and node["text"] == translations["et"][key]
@@ -432,10 +430,10 @@ def test_bad_image_form_is_localized_and_never_creates_job(client, user_headers,
     assert client.get("/api/jobs", headers=user_headers).get_json()["jobs"] == []
 
 
-def test_duplicate_image_form_values_are_rejected(client, user_headers):
+def test_duplicate_image_form_values_are_rejected(client, user_headers, submit_form):
     from werkzeug.datastructures import MultiDict
 
-    response = client.post("/jobs", headers=user_headers, follow_redirects=True, data=MultiDict([
+    response = submit_form(follow_redirects=True, data=MultiDict([
         ("job", "display_image"), ("image_id", "lab2_logo"), ("image_id", "lab2_check"), ("ttl_seconds", "60")]))
     assert response.status_code == 200
     assert client.get("/api/jobs", headers=user_headers).get_json()["jobs"] == []

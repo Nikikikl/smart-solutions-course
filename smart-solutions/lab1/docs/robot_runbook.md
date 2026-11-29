@@ -1,5 +1,9 @@
 # MG400 tähejoonistuse runbook Denysile
 
+> **Ajalooline katsejuhend.** Praegune Station töötab loopbackil
+> simulatsioonis. Allolev `--execute` käsk on blokeeritud kuni ühise
+> MG400 lüüsi ja uue kohaliku loani.
+
 See juhend on mõeldud kasutamiseks roboti juures olevas arvutis. Ära sisesta
 oletuslikke koordinaate ega Z-kõrgusi. Kõik kalibratsiooniväärtused mõõdetakse
 reaalselt ja esimene katse tehakse 20% kiirusel.

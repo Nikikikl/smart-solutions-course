@@ -320,6 +320,44 @@ void test_pressure_invalid_raw_adc_is_error_not_pressure() {
           pressure::convertReading(0, validPressureCalibration()).code));
 }
 
+void test_setup_approval_is_exact_once_and_expires_across_rollover() {
+  SetupApproval approval;
+  const uint32_t start = UINT32_MAX - 10;
+  TEST_ASSERT_FALSE(approval.confirm(0, start));
+  TEST_ASSERT_TRUE(approval.stage(start));
+  const auto first = approval.generation();
+  TEST_ASSERT_FALSE(approval.stage(start + 1));
+  TEST_ASSERT_FALSE(approval.confirm(first + 1, start + 1));
+  TEST_ASSERT_TRUE(approval.confirm(first, start + 1));
+  TEST_ASSERT_FALSE(approval.confirm(first, start + 1));
+  TEST_ASSERT_TRUE(approval.stage(start + 2));
+  const auto second = approval.generation();
+  TEST_ASSERT_FALSE(approval.confirm(first, start + 3));
+  TEST_ASSERT_TRUE(approval.active(start + 2 + SetupApproval::kDurationMs - 1));
+  TEST_ASSERT_FALSE(approval.confirm(second, start + 2 + SetupApproval::kDurationMs));
+}
+
+void test_wifi_password_is_not_reused_for_different_ssid() {
+  using Action = WifiPasswordChange;
+  TEST_ASSERT_TRUE(wifiPasswordChange(true, true, false, false) == Action::Keep);
+  TEST_ASSERT_TRUE(wifiPasswordChange(true, false, false, false) == Action::Reject);
+  TEST_ASSERT_TRUE(wifiPasswordChange(true, false, true, false) == Action::Set);
+  TEST_ASSERT_TRUE(wifiPasswordChange(true, false, false, true) == Action::Clear);
+  TEST_ASSERT_TRUE(wifiPasswordChange(true, false, true, true) == Action::Reject);
+  TEST_ASSERT_TRUE(wifiPasswordChange(false, false, false, false) == Action::Keep);
+}
+
+void test_bearer_retention_requires_the_exact_https_url() {
+  TEST_ASSERT_TRUE(canRetainAtomKey("https://first.test", "https://first.test"));
+  TEST_ASSERT_FALSE(canRetainAtomKey("https://first.test", "https://second.test"));
+  TEST_ASSERT_FALSE(canRetainAtomKey("https://first.test", "https://first.test/changed"));
+  TEST_ASSERT_FALSE(canRetainAtomKey("http://first.test", "http://first.test"));
+  TEST_ASSERT_FALSE(canSendAtomBearer("http://first.test"));
+  TEST_ASSERT_TRUE(validateConfig({"http://first.test", "", 1000, true}, false).ok());
+  TEST_ASSERT_FALSE(validateConfig({"https://first.test", "", 1000, false}).ok());
+  TEST_ASSERT_FALSE(validateConfig({"https://first.test@second.test", "test", 1000, false}).ok());
+}
+
 int main(int argc, char** argv) {
   UNITY_BEGIN();
   RUN_TEST(test_bench_is_default_without_build_flag);
@@ -347,6 +385,9 @@ int main(int argc, char** argv) {
   RUN_TEST(test_direct_motion_is_refused);
   RUN_TEST(test_expired_job_is_refused);
   RUN_TEST(test_clock_is_required_for_expiration_check);
+  RUN_TEST(test_setup_approval_is_exact_once_and_expires_across_rollover);
+  RUN_TEST(test_wifi_password_is_not_reused_for_different_ssid);
+  RUN_TEST(test_bearer_retention_requires_the_exact_https_url);
   RUN_TEST(test_config_requires_https_without_dev_flag);
   RUN_TEST(test_config_requires_key_and_poll_range);
   RUN_TEST(test_config_rejects_missing_host_and_whitespace);

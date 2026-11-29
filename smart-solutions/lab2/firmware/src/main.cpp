@@ -1,6 +1,7 @@
 #include "build_mode.h"
 #if !BENCH_MODE
 #include <Arduino.h>
+#include <atomic>
 #include <ArduinoJson.h>
 #include <DNSServer.h>
 #include <M5Unified.h>
@@ -49,6 +50,45 @@ bool stationAttemptActive = false;
 uint32_t stationAttemptStartedMs = 0;
 uint32_t nextStationRetryAtMs = 0;
 
+struct LocalKey {
+  uint32_t generation;
+  char value[129];
+};
+QueueHandle_t localKeys = nullptr;
+std::atomic<bool> setupRequested{false};
+std::atomic<uint32_t> visibleApproval{0};
+std::atomic<uint32_t> clickedApproval{0};
+std::atomic<uint32_t> keyTargetGeneration{1};
+uint32_t serialGeneration = 0;
+uint32_t pressedApproval = 0;
+
+struct StationWifi {
+  String ssid;
+  String password;
+};
+
+enum class SetupKind { Network, Pressure, Bearer };
+struct SetupChange {
+  SetupKind kind = SetupKind::Network;
+  postoffice::Settings office;
+  StationWifi wifi;
+  bool wifiChanged = false;
+  pressure::Calibration calibration;
+  bool sensorConfirmed = false;
+  String key;
+};
+
+postoffice::SetupApproval approval;
+SetupChange staged;
+const char* setupStatus = "idle";
+bool manualSetupAp = false;
+String setupPassword;
+String setupToken;
+uint32_t passwordShownAt = 0;
+bool passwordVisible = false;
+constexpr char kSetupHeader[] = "X-Local-Setup";
+constexpr char kKeyCommand[] = "$SET_ATOM_KEY ";
+
 void logLine(const String& message) {
   // Never pass Wi-Fi passwords or the Atom API key to this function.
   Serial.println("# " + message);
@@ -95,15 +135,114 @@ String deviceId() {
 }
 
 void showStatus(const String& heading, const String& detail) {
+  if (visibleApproval.load() != 0) return;
   localdisplay::showStatus(heading.c_str(), detail.c_str());
+}
+
+String randomSetupSecret() {
+  char value[25];
+  snprintf(value, sizeof(value), "%08lx%08lx%08lx",
+           static_cast<unsigned long>(esp_random()), static_cast<unsigned long>(esp_random()),
+           static_cast<unsigned long>(esp_random()));
+  return String(value);
+}
+
+StationWifi loadStationWifi() {
+  if (!wifiPreferences.isKey("station-v2")) {
+    return {wifiPreferences.getString("ssid", ""), wifiPreferences.getString("pass", "")};
+  }
+  JsonDocument config;
+  if (deserializeJson(config, wifiPreferences.getString("station-v2")) != DeserializationError::Ok) return {};
+  return {config["ssid"] | "", config["pass"] | ""};
+}
+
+bool saveStationWifi(const StationWifi& wifi) {
+  JsonDocument config;
+  config["ssid"] = wifi.ssid;
+  config["pass"] = wifi.password;
+  String serialized;
+  serializeJson(config, serialized);
+  return !serialized.isEmpty() &&
+         wifiPreferences.putString("station-v2", serialized) == serialized.length();
+}
+
+bool startProtectedAccessPoint() {
+  setupPassword = wifiPreferences.getString("setupPass", "");
+  if (setupPassword.length() != 24) {
+    setupPassword = randomSetupSecret();
+    if (setupPassword.length() != 24 ||
+        wifiPreferences.putString("setupPass", setupPassword) != setupPassword.length()) {
+      WiFi.softAPdisconnect(true);
+      return false;
+    }
+  }
+  if (!WiFi.softAP(kSetupSsid, setupPassword.c_str())) {
+    WiFi.softAPdisconnect(true);
+    return false;
+  }
+  if (setupToken.isEmpty()) setupToken = randomSetupSecret();
+  dnsServer.start(kDnsPort, "*", WiFi.softAPIP());
+  return true;
+}
+
+void openLocalSetup() {
+  if (approval.active(millis())) return;  // keep the pending proposal visible
+  if (!accessPointActive) {
+    const bool stationEnabled = (WiFi.getMode() & WIFI_STA) != 0;
+    WiFi.mode(stationEnabled ? WIFI_AP_STA : WIFI_AP);
+    accessPointActive = startProtectedAccessPoint();
+  }
+  manualSetupAp = accessPointActive;
+  if (accessPointActive) {
+    const String detail = WiFi.softAPIP().toString() + "\n" +
+                          setupPassword.substring(0, 12) + "\n" + setupPassword.substring(12);
+    localdisplay::showStatus("Setup Wi-Fi password", detail.c_str(), true);
+    passwordShownAt = millis();
+    passwordVisible = true;
+  } else {
+    showStatus("Setup unavailable", "AP start failed");
+  }
+}
+
+bool isSetupClient() {
+  if (!accessPointActive || webServer.client().localIP() != WiFi.softAPIP()) return false;
+  const String host = WiFi.softAPIP().toString();
+  const String suppliedHost = webServer.hostHeader();
+  const String origin = webServer.header("Origin");
+  return (suppliedHost == host || suppliedHost == host + ":80") &&
+         (origin.isEmpty() || origin == "http://" + host);
+}
+
+bool requireLocalSetup() {
+  if (isSetupClient() && !setupToken.isEmpty() && webServer.header(kSetupHeader) == setupToken) return true;
+  webServer.send(403, "application/json", "{\"error\":\"connect_to_setup_wifi\"}");
+  return false;
+}
+
+bool jobInProgress() {
+  return !persistentState.activeJobId().isEmpty();
+}
+
+bool stageSetup(SetupChange change, const String& preview) {
+  if (jobInProgress() || !approval.stage(millis())) return false;
+  staged = std::move(change);
+  passwordVisible = false;
+  setupStatus = "pending";
+  const String detail = "Tap for request " + String(approval.generation()) + "\n" + preview;
+  localdisplay::showStatus("Approve settings", detail.c_str(), true);
+  visibleApproval.store(approval.generation());
+  return true;
+}
+
+void sendSetupStaged() {
+  webServer.send(202, "application/json", "{\"pending\":" + String(approval.generation()) + "}");
 }
 
 void startSetupAccessPoint(bool enableRecovery) {
   WiFi.disconnect(false, false);  // keep saved credentials for the next reboot
   WiFi.mode(enableRecovery ? WIFI_AP_STA : WIFI_AP);
-  WiFi.softAP(kSetupSsid);  // local setup AP; no production credential in source
-  dnsServer.start(kDnsPort, "*", WiFi.softAPIP());
-  accessPointActive = true;
+  dnsServer.stop();
+  accessPointActive = startProtectedAccessPoint();
   wifiRecoveryActive = enableRecovery;
   stationAttemptActive = false;
   nextStationRetryAtMs = millis() + postoffice::kWifiStaRetryIntervalMs;
@@ -112,19 +251,19 @@ void startSetupAccessPoint(bool enableRecovery) {
 }
 
 void startStoredStationAttempt(bool keepSetupAccessPoint) {
-  const String ssid = wifiPreferences.getString("ssid", "");
-  if (ssid.isEmpty()) {
+  const StationWifi wifi = loadStationWifi();
+  if (wifi.ssid.isEmpty()) {
     startSetupAccessPoint(false);
     return;
   }
-  WiFi.mode(keepSetupAccessPoint ? WIFI_AP_STA : WIFI_STA);
+  WiFi.mode(keepSetupAccessPoint && accessPointActive ? WIFI_AP_STA : WIFI_STA);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(ssid.c_str(), wifiPreferences.getString("pass", "").c_str());
+  WiFi.begin(wifi.ssid.c_str(), wifi.password.c_str());
   stationAttemptActive = true;
   stationAttemptStartedMs = millis();
   logLine(keepSetupAccessPoint ? "Wi-Fi recovery: STA retry started"
                                : "Wi-Fi STA connecting to configured SSID");
-  if (!keepSetupAccessPoint) showStatus("Wi-Fi connecting", ssid);
+  if (!keepSetupAccessPoint) showStatus("Wi-Fi connecting", wifi.ssid);
 }
 
 bool timerReached(uint32_t nowMs, uint32_t deadlineMs) {
@@ -132,17 +271,19 @@ bool timerReached(uint32_t nowMs, uint32_t deadlineMs) {
 }
 
 void finishWifiRecovery() {
-  dnsServer.stop();
-  WiFi.softAPdisconnect(true);
-  WiFi.mode(WIFI_STA);
-  accessPointActive = false;
   wifiRecoveryActive = false;
   stationAttemptActive = false;
-  logLine("Wi-Fi recovery: STA connected; setup AP stopped");
+  if (!manualSetupAp) {
+    dnsServer.stop();
+    WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_STA);
+    accessPointActive = false;
+  }
+  logLine("Wi-Fi recovery: STA connected");
 }
 
 void startNetwork() {
-  const String ssid = wifiPreferences.getString("ssid", "");
+  const String ssid = loadStationWifi().ssid;
   if (postoffice::wifiStartupMode(!ssid.isEmpty()) ==
       postoffice::WifiStartupMode::StationAttempt) {
     accessPointActive = false;
@@ -167,7 +308,13 @@ void handleRoot() {
 void handleSettingsGet() {
   settings = settingsStore.load();
   JsonDocument document;
-  document["ssid"] = wifiPreferences.getString("ssid", "");
+  document["ssid"] = loadStationWifi().ssid;
+  if (isSetupClient()) {
+    document["setup_token"] = setupToken;
+    document["setup_request"] = approval.generation();
+    document["setup_status"] = setupStatus;
+  }
+  webServer.sendHeader("Cache-Control", "no-store");
   document["server_url"] = settings.serverUrl;
   document["poll_interval_ms"] = settings.pollIntervalMs;
   document["dev_http"] = settings.allowDevHttp;
@@ -181,45 +328,72 @@ void handleSettingsGet() {
 }
 
 void handleSettingsPost() {
+  if (!requireLocalSetup()) return;
+  if (webServer.hasArg("atom_key")) {
+    webServer.send(400, "application/json", "{\"error\":\"key_requires_local_usb\"}");
+    return;
+  }
   postoffice::Settings candidate = settingsStore.load();
+  const String oldUrl = candidate.serverUrl;
   candidate.serverUrl = webServer.arg("server_url");
   candidate.serverUrl.trim();
   candidate.allowDevHttp = webServer.arg("dev_http") == "1";
-  const String key = webServer.arg("atom_key");
-  if (!key.isEmpty()) candidate.atomKey = key;
+  if (candidate.serverUrl != oldUrl &&
+      (!persistentState.activeJobId().isEmpty() || persistentState.pendingResult().present)) {
+    webServer.send(409, "application/json", "{\"error\":\"active_job_or_result\"}");
+    return;
+  }
+  if (!postoffice::canRetainAtomKey(oldUrl.c_str(), candidate.serverUrl.c_str())) candidate.atomKey = "";
 
   const String interval = webServer.arg("poll_interval_ms");
-  if (interval.isEmpty()) {
+  bool numeric = !interval.isEmpty() && interval.length() <= 5;
+  for (size_t i = 0; i < interval.length(); ++i) {
+    numeric &= interval[i] >= '0' && interval[i] <= '9';
+  }
+  if (!numeric) {
     webServer.send(400, "application/json", "{\"error\":\"poll_interval_required\"}");
     return;
   }
   candidate.pollIntervalMs = interval.toInt();
   const postoffice::ConfigInput input{candidate.serverUrl.c_str(), candidate.atomKey.c_str(),
                                       candidate.pollIntervalMs, candidate.allowDevHttp};
-  const postoffice::ConfigResult validation = postoffice::validateConfig(input);
+  const postoffice::ConfigResult validation = postoffice::validateConfig(input, false);
   if (!validation.ok()) {
     webServer.send(400, "application/json",
                    "{\"error\":" + jsonString(validation.reason) + "}");
     return;
   }
-  if (!settingsStore.save(candidate)) {
-    webServer.send(500, "application/json", "{\"error\":\"settings_store_failed\"}");
-    return;
-  }
-
+  const StationWifi current = loadStationWifi();
+  StationWifi proposed = current;
   const String ssid = webServer.arg("ssid");
   const String wifiPassword = webServer.arg("wifi_pass");
-  if (!ssid.isEmpty()) {
-    wifiPreferences.putString("ssid", ssid);
-    if (!wifiPassword.isEmpty()) wifiPreferences.putString("pass", wifiPassword);
+  const auto passwordAction = postoffice::wifiPasswordChange(
+      !ssid.isEmpty(), ssid == current.ssid, !wifiPassword.isEmpty(), webServer.arg("wifi_open") == "1");
+  if (ssid.length() > 32 || wifiPassword.length() > 64 ||
+      passwordAction == postoffice::WifiPasswordChange::Reject) {
+    webServer.send(400, "application/json", "{\"error\":\"choose_new_wifi_password_or_open_network\"}");
+    return;
   }
-  settings = candidate;
-  postOfficeClient.configure(settings);
-  logLine("post-office settings saved; secrets not logged");
-  webServer.send(200, "application/json", "{\"saved\":true,\"wifi_restart_required\":true}");
+  if (!ssid.isEmpty()) proposed.ssid = ssid;
+  if (passwordAction == postoffice::WifiPasswordChange::Set) proposed.password = wifiPassword;
+  if (passwordAction == postoffice::WifiPasswordChange::Clear) proposed.password = "";
+
+  SetupChange change;
+  change.office = candidate;
+  change.office.atomKey = "";  // use the currently bound key only at commit time
+  change.wifi = proposed;
+  change.wifiChanged = proposed.ssid != current.ssid || proposed.password != current.password;
+  String preview = candidate.serverUrl;
+  if (change.wifiChanged) preview = "Wi-Fi: " + proposed.ssid + "\n" + preview;
+  if (!stageSetup(std::move(change), preview)) {
+    webServer.send(409, "application/json", "{\"error\":\"setup_or_job_pending\"}");
+    return;
+  }
+  sendSetupStaged();
 }
 
 void handlePostOfficeTest() {
+  if (!requireLocalSetup()) return;
   // Deliberately calls only /health; it cannot claim or execute a job.
   int httpStatus = -1;
   String serverResponse;
@@ -286,6 +460,7 @@ void handlePressureSettingsGet() {
 }
 
 void handlePressureSettingsPost() {
+  if (!requireLocalSetup()) return;
   const String sensorConfirmedValue = webServer.arg("sensor_confirmed");
   if (!sensorConfirmedValue.isEmpty() && sensorConfirmedValue!="0" && sensorConfirmedValue!="1") {
     webServer.send(400,"application/json","{\"error\":\"invalid_sensor_confirmation\"}");
@@ -311,19 +486,17 @@ void handlePressureSettingsPost() {
       return;
     }
   }
-  if (!pressureSettingsStore.save(candidate)) {
-    webServer.send(500, "application/json",
-                   "{\"error\":\"pressure_settings_store_failed\"}");
+  SetupChange change;
+  change.kind = SetupKind::Pressure;
+  change.calibration = candidate;
+  change.sensorConfirmed = sensorConfirmedValue == "1";
+  const String preview = String(candidate.calibrated ? "Enable calibration" : "Disable calibration") +
+                        "\n" + (change.sensorConfirmed ? "Confirm sensor" : "Sensor unconfirmed");
+  if (!stageSetup(std::move(change), preview)) {
+    webServer.send(409, "application/json", "{\"error\":\"setup_or_job_pending\"}");
     return;
   }
-  pressureCalibration = candidate;
-  pressureSensorConfirmed = sensorConfirmedValue == "1";
-  logLine(candidate.calibrated ? "pressure calibration saved"
-                               : "pressure calibration disabled");
-  webServer.send(200, "application/json",
-                 candidate.calibrated
-                     ? "{\"saved\":true,\"calibrated\":true}"
-                     : "{\"saved\":true,\"calibrated\":false}");
+  sendSetupStaged();
 }
 
 int readPressureRawAdc() {
@@ -379,9 +552,79 @@ void handleState() {
   webServer.send(200, "application/json", response);
 }
 
+const char* applySetupChange() {
+  if (staged.kind == SetupKind::Pressure) {
+    if (!pressureSettingsStore.save(staged.calibration)) return "storage_failed";
+    pressureCalibration = staged.calibration;
+    pressureSensorConfirmed = staged.sensorConfirmed;
+    return "saved";
+  }
+  auto candidate = settingsStore.load();
+  if (staged.kind == SetupKind::Bearer) {
+    if (candidate.serverUrl != staged.office.serverUrl ||
+        !postoffice::canSendAtomBearer(candidate.serverUrl.c_str())) return "server_changed";
+    candidate.atomKey = staged.key;
+  } else {
+    const bool changedUrl = candidate.serverUrl != staged.office.serverUrl;
+    if (changedUrl && (jobInProgress() || persistentState.pendingResult().present)) return "job_pending";
+    if (postoffice::canRetainAtomKey(candidate.serverUrl.c_str(), staged.office.serverUrl.c_str())) {
+      staged.office.atomKey = candidate.atomKey;
+    }
+    candidate = staged.office;
+  }
+  if (!settingsStore.save(candidate)) return "storage_failed";
+  if (settings.serverUrl != candidate.serverUrl) keyTargetGeneration.fetch_add(1);
+  settings = candidate;
+  postOfficeClient.configure(settings);
+  if (staged.wifiChanged) {
+    if (!saveStationWifi(staged.wifi)) return "office_saved_wifi_failed";
+    return "saved_wifi_restart";
+  }
+  return "saved";
+}
+
+void serviceSetup(uint32_t now) {
+  if (passwordVisible && now - passwordShownAt >= 30000) {
+    passwordVisible = false;
+    showStatus("Setup", "Hold button for password");
+  }
+  if (visibleApproval.load() != 0 && !approval.active(now)) {
+    visibleApproval.store(0);
+    approval.clear();
+    staged = {};
+    setupStatus = "expired";
+    showStatus("Setup expired", "Submit again");
+  }
+  const uint32_t clicked = clickedApproval.exchange(0);
+  if (clicked != 0 && approval.confirm(clicked, millis())) {
+    visibleApproval.store(0);
+    setupStatus = applySetupChange();
+    staged = {};
+    showStatus("Setup", setupStatus);
+  }
+  if (setupRequested.exchange(false)) openLocalSetup();
+
+  LocalKey item{};
+  if (!localKeys || xQueueReceive(localKeys, &item, 0) != pdTRUE) return;
+  const auto candidate = settingsStore.load();
+  if (item.generation != keyTargetGeneration.load() ||
+      !postoffice::canSendAtomBearer(candidate.serverUrl.c_str())) {
+    logLine("local key rejected; save the HTTPS URL first");
+    return;
+  }
+  SetupChange change;
+  change.kind = SetupKind::Bearer;
+  change.office.serverUrl = candidate.serverUrl;
+  change.key = item.value;
+  if (!stageSetup(std::move(change), "Replace Atom key\n" + candidate.serverUrl)) {
+    logLine("local key request busy");
+  }
+}
+
 void networkTask(void*) {
   bool lastConnected = false;
   for (;;) {
+    serviceSetup(millis());
     webServer.handleClient();
     if (accessPointActive) dnsServer.processNextRequest();
     const uint32_t nowMs = millis();
@@ -418,7 +661,7 @@ void networkTask(void*) {
       finishWifiRecovery();
     }
 
-    postOfficeClient.tick(nowMs);
+    postOfficeClient.tick(nowMs, !approval.active(nowMs));
     vTaskDelay(1);
   }
 }
@@ -428,18 +671,35 @@ void pollSerialStationBoundary() {
     const char character = static_cast<char>(Serial.read());
     if (character == '\n' || character == '\r') {
       if (!serialLine.isEmpty()) {
-        const postoffice::PendingResult before = persistentState.pendingResult();
-        if (displayImageJob.handleStationResult(persistentState, [&] {
-              return stationBridge.handleResultLine(serialLine, persistentState);
-            })) {
-          const postoffice::PendingResult after = persistentState.pendingResult();
-          if (!before.present && after.present) logLine("local station result queued");
+        if (serialLine.startsWith(kKeyCommand)) {
+          const String value = serialLine.substring(sizeof(kKeyCommand) - 1);
+          bool valid = !value.isEmpty() && value.length() < sizeof(LocalKey::value);
+          for (size_t i = 0; i < value.length(); ++i) {
+            valid &= value[i] >= '!' && value[i] <= '~';
+          }
+          if (localKeys && serialGeneration && valid) {
+            LocalKey item{};
+            item.generation = serialGeneration;
+            value.toCharArray(item.value, sizeof(item.value));
+            if (xQueueSend(localKeys, &item, 0) != pdTRUE) logLine("local key request busy");
+          } else {
+            logLine("local key rejected");
+          }
+        } else {
+          const postoffice::PendingResult before = persistentState.pendingResult();
+          if (displayImageJob.handleStationResult(persistentState, [&] {
+                return stationBridge.handleResultLine(serialLine, persistentState);
+              })) {
+            const postoffice::PendingResult after = persistentState.pendingResult();
+            if (!before.present && after.present) logLine("local station result queued");
+          }
         }
         // Non-post-office JSON can be handed to the Lab 1 pump parser when
         // the projects are merged. That hardware integration remains TODO.
         serialLine = "";
       }
     } else if (character >= 0x20 && serialLine.length() < 512) {
+      if (serialLine.isEmpty()) serialGeneration = keyTargetGeneration.load();
       serialLine += character;
     }
   }
@@ -473,6 +733,9 @@ void setup() {
   startNetwork();
   configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 
+  localKeys = xQueueCreate(1, sizeof(LocalKey));
+  const char* headers[] = {kSetupHeader, "Origin"};
+  webServer.collectHeaders(headers, 2);
   webServer.on("/", HTTP_GET, handleRoot);
   webServer.on("/settings", HTTP_GET, handleSettingsGet);
   webServer.on("/settings", HTTP_POST, handleSettingsPost);
@@ -493,6 +756,9 @@ void setup() {
 
 void loop() {
   M5.update();
+  if (M5.BtnA.wasHold()) setupRequested.store(true);
+  if (M5.BtnA.wasPressed()) pressedApproval = visibleApproval.load();
+  if (M5.BtnA.wasClicked() && pressedApproval != 0) clickedApproval.store(pressedApproval);
   pollSerialStationBoundary();
   displayImageJob.processPending(persistentState, localdisplay::render);
   // Future Lab 1 display/button and pump work remains on core 1.

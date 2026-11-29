@@ -14,7 +14,7 @@ class PostOfficeClient {
   void begin(const String& deviceId, PersistentState& state, StationBridge& bridge,
              const char* rootCa, DisplayImageJob* display = nullptr);
   void configure(const Settings& settings);
-  void tick(uint32_t nowMs);
+  void tick(uint32_t nowMs, bool acceptNewJobs = true);
 
   // GET /health only. It never polls or claims a job. Optional outputs return
   // the HTTP status (-1 without a response) and the server's response body.
@@ -29,7 +29,7 @@ class PostOfficeClient {
   bool parseJobResponse(const String& response, Job& job, bool& hasJob,
                         String& refusalReason);
   String endpoint(const String& path) const;
-  bool transportReady(String& reason) const;
+  bool transportReady(String& reason, bool healthOnly = false) const;
   void setStatus(const String& value);
 
   Settings settings_;

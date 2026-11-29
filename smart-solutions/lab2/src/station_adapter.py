@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
-from contextlib import ExitStack
 from pathlib import Path
 import sys
 
-import requests
 
 from .executor import (
     Lab1LetterCatalog,
@@ -205,29 +203,17 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    live = args.allow_live_letter is True
-    if live and (args.confirm_local_safety is not True or args.confirm_exclusive_control is not True):
-        print("[station] live letter requires local safety and exclusive-control confirmations",
-              file=sys.stderr)
+    if args.allow_live_letter:
+        print("[station] live execution is blocked pending the shared MG400 gateway", file=sys.stderr)
         return 2
     try:
         # Acquire before SQLite migration/recovery; hold through the entire USB loop.
-        with StationProcessLock(args.database) as process_lock, ExitStack() as resources:
+        with StationProcessLock(args.database) as process_lock:
             store = StationJobStore(process_lock.database_path)
-            if live:
-                if store.interlock_job_id() is not None:
-                    print("[station] live interlock held; local safety review required", file=sys.stderr)
-                    return 1
-                session = resources.enter_context(requests.Session())
-                executor = Lab1LetterExecutor(args.lab1_url, transport=session)
-                print("[station] live LETTER only; operator confirmations do not enforce global MG400 ownership")
-            else:
-                executor = MockLetterExecutor()
             adapter = StationAdapter(
-                store, executor=executor,
-                pick_place_executor=MockPickPlaceExecutor(ready=not live),
-                local_execution_enabled=live or args.allow_mock_jobs,
-                live_letter_integration=live,
+                store, executor=MockLetterExecutor(),
+                pick_place_executor=MockPickPlaceExecutor(),
+                local_execution_enabled=args.allow_mock_jobs,
             )
             run_serial_forever(args.port, args.baud, adapter)
     except StationLockError:
