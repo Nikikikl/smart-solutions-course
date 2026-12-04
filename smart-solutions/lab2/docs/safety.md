@@ -125,5 +125,5 @@ Iga liige lisab oma kinnituse ise pärast kokkuleppe päriselt läbilugemist.
 | :--- | :--- | :--- |
 | Nikita | 23.10.26 | Läbi loetud ja kinnitatud |
 | Denys | 15.11.26 | Läbi loetud ja kinnitatud |
-| Raimo | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
-| Maksim | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
+| Raimo | 04.12.26 |  Läbi loetud ja kinnitatud |
+| Maksim | 04.12.26 | Läbi loetud ja kinnitatud |
