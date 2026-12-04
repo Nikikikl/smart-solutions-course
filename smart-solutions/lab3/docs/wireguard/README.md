@@ -1,7 +1,8 @@
 # Lab 3 WireGuardi dokumentatsiooniplaan
 
-Siin on tulevase seadistuse ja tõendite mall. Tunnelit pole selles
-dokumentatsioonitöös paigaldatud, tulemüüri muudetud ega porte avatud.
+Siin on Lab 3 WireGuardi plaan ja kontrollitud katsetulemused. ASUS-e ja
+dropleti esimene ühendus on töös. Jaama marsruut, telefon ja 48 tunni seire
+on ootel.
 
 ## Tunneli lõpp-punkti valik
 
@@ -15,8 +16,8 @@ kättesaadavusele tuleb eraldi põhjendada.
 
 | Peer | Endpoint või selle leidmise viis | Tunneli aadress | Minimaalsed AllowedIPs / marsruudid | Põhjendus ja tõend |
 |---|---|---|---|---|
-| Droplet | Kinnitatud avalik host ja UDP-port | `10.77.31.1/32` | ASUS, telefon ja jaama /32 nende profiilide järgi | Sõlmpunkt, tegelik seadistus TODO. |
-| ASUS; vajadusel jaam | Algatab ühenduse dropletini | `10.77.31.2/32` | Dropleti ja telefoni tunneliaadressid | LAN-i ja tagasi suunamine TODO. |
+| Droplet | `narva2.roboarena.org:51820/udp` | `10.77.31.1/32` | Praegu ASUS-e `10.77.31.2/32` | `wg-lab3` on aktiivne. |
+| ASUS; vajadusel jaam | Algatab ühenduse dropletini | `10.77.31.2/32` | Praegu dropleti `10.77.31.1/32` | Käepigistus kinnitatud. LAN-i suunamine ja tagasitee on ootel. |
 | Telefon | Algatab ühenduse dropletini | `10.77.31.3/32` | Jaama /32 | Mobiilne katse TODO. |
 
 ## Ligipääs ja tulemüür
@@ -30,9 +31,34 @@ kättesaadavusele tuleb eraldi põhjendada.
 Iga lubatud alamvõrk põhjendatakse eraldi; üldist kogu võrgu luba ei eeldata.
 AllowedIPs ei asenda teenuse autentimist ega tulemüüri.
 Avalik postkontor jääb ainult kõrgtaseme HTTPS-tööde teenuseks.
-Selle protsessi eraldamine tunneli juhtimisrajast ja videovoogudest: TODO.
-Valitud port, endpoint, marsruudid ja tulemüür: TODO, tegelikke väärtusi siin
-ette ei kirjutata. [Aadressiplaan](../network_plan.md).
+04.12.2026 piirati Postkontori teenuse `smart-solutions-lab2.service`
+võrgupääs systemd lisaseadega loopback'ile. Pärast lühikest teenuse
+taaskäivitust vastasid nii kohaliku HTTP kui ka avaliku HTTPS-i
+`/health` päringud koodiga 200. Teenuse cgroup'is töötas loopback-ühendus ning sama hosti
+avalikule IP-le suunatud TCP-ühendus aegus. Sama kontrollühendus
+väljaspool cgroup'i õnnestus. Tulemüür lubab WireGuardi jaoks `51820/udp` liidesel
+`eth0`. IPv4 ja IPv6 edastus on väljas. Jaama jaoks lisareegleid veel
+ei ole. [Aadressiplaan](../network_plan.md).
+
+## ASUS-e ja dropleti ühenduse kontroll 04.12.2026
+
+Kellaajad on Tallinna aja järgi (EET). Dropletil paigaldati
+`wireguard-tools` ja seadistati `wg-lab3`. ASUS-e VPN Fusionisse
+imporditi ja aktiveeriti profiil `NarvaLab-WireGuard`. Profiili
+seade `Enable NAT` oli `OFF`. [Ruuteri seaded](../network_plan.md#asus-e-seadistus-04122026).
+
+| Kontroll | Vaadeldud tulemus |
+|---|---|
+| Käepigistuse uuenemine | Dropletis registreeriti ASUS-e käepigistused kell 18:51:42, 18:53:48 ja 18:55:55. Lühikese kontrolli ajal suurenesid mõlema suuna baidiloendurid. |
+| ICMP dropletilt ASUS-ile | `ping -n -I wg-lab3 -c 3 -W 2 10.77.31.2`, kell 18:54:54. Saadeti 3 päringut, vastuseid 0. Jätkukontrollis oli `wg-lab3` liidesel näha väljuvat Echo Requesti, Echo Replyd ei nähtud. Vastuse puudumise põhjus jäi kinnitamata. |
+| `PersistentKeepalive = 25` | Dropleti `eth0` liidesel vaadeldi kolme ASUS-elt tulnud tühja WireGuardi andmepaketti. Vahed olid 25,091 s ja 25,088 s. |
+| Dropleti automaatkäivitus | `wg-quick@wg-lab3.service` on `enabled` ja `active`. Teenuse käivitusaeg ja liidese indeks jäid samaks. Dropletit ei taaskäivitatud. |
+| ASUS-e taaskäivitus | Kasutaja vajutas `Reboot` kell 19:01:29. Wi-Fi ja WireGuard taastusid automaatselt. VPN Fusion näitas kell 19:03:47 olekut `Connected`, ilma et kasutaja oleks profiili uuesti aktiveerinud. Vaadeldud taastumisaja ülempiir oli 2 min 18 s (138 s). |
+| Käepigistus pärast taaskäivitust | Eelmise vaatluse viimane proov oli kell 19:01:18. Kell 19:06:06 näitas droplet viimaseks käepigistuseks 19:05:04 (215 s pärast `Reboot`-i). Täpne esimese käepigistuse aeg jäi vaatluste vahele. Jätkuvaatlus kestis 19:06:31–19:11:33. Droplet registreeris järgmised käepigistused kell 19:07:10, 19:09:15 ja 19:11:21. Mõlema suuna baidiloendurid suurenesid. |
+| VPN Fusioni `Default Connection` | `NarvaLab-WireGuard` oli märgitud vaikeühenduseks. Imporditud profiilis oli `AllowedIPs = 10.77.31.1/32`. ASUS-e Wi-Fi kaudu said Macist IPv4 ja kehtiva TLS-iga `example.com`, `www.iana.org` ja Lab 2 postkontori `/health` kõik HTTP 200. Maci vaikelüüs oli ASUS. See kontroll hõlmas veebi ja postkontori terviseotspunkti. Atomi tööde pollimist ei katsetatud. |
+
+Käepigistus ja keepalive-paketid kinnitavad WireGuardi ühendust. Jaama
+marsruuti, telefoni ligipääsu ja pikaajalist kättesaadavust selles katses ei mõõdetud.
 
 ## Tulevased kontrollid
 
@@ -41,9 +67,9 @@ ette ei kirjutata. [Aadressiplaan](../network_plan.md).
 | Telefoni positiivne katse | Mobiilne andmeside, Wi-Fi väljas, VPN sees; jaama leht avaneb | TODO |
 | Telefoni negatiivne katse | Sama mobiilühendus, VPN väljas; station ja robot pole kättesaadavad | TODO |
 | Välise piiri kontroll | Ainult tegelikult lubatud pordid vastavad; katse ulatus enne kokku leppida | TODO |
-| Automaatne taastumine | Ruuteri reboot; tunnel taastub sekkumiseta | TODO |
-| Taastumisaeg | Reboot'i ja kinnitatud ühenduse ajatemplid, vahe sekundites | TODO |
-| Ühenduse hoidmine NAT-i taga | Valitud mehhanism ja põhjendus, katkestuse vaatlus | TODO |
+| Automaatne taastumine | Ruuteri reboot; tunnel taastub sekkumiseta | [Kinnitatud 04.12.2026](#asus-e-ja-dropleti-ühenduse-kontroll-04122026) |
+| Taastumisaeg | Reboot'i ja kinnitatud ühenduse ajatemplid, vahe sekundites | VPN Fusioni vaatluse järgi kuni 138 s. Esimese käepigistuse täpne aeg on teadmata. |
+| Ühenduse hoidmine NAT-i taga | `PersistentKeepalive = 25` ja dropletil vaadeldud pakettide ajad | [04.12.2026 lühivaatlus](#asus-e-ja-dropleti-ühenduse-kontroll-04122026) |
 | Katkine marsruut | Ennustus, tulemus ja taastamine [routing.md-s](../routing.md) | TODO |
 | Liikumise katkestus | Ohutuskäitumine enne kaugliikumist; kolm füüsilist katset | TODO |
 
@@ -93,8 +119,8 @@ Tegelik rakendus ja mõlema variandi tõendid on ootel.
 Tehniline piir dropletil vajab eraldi teenuseidentiteeti ja hostis
 rakendatud väljundipoliitikat või eraldi võrguruumi. Üksnes avaliku
 rakenduse API keeld ega `AllowedIPs` ei piira kohaliku protsessi
-võrguteed. Kinnita enne VPN-i kasutuselevõttu blokeering tegeliku
-postkontori teenuse identiteediga. Avaliku postkontori konfiguratsiooni
+võrguteed. Loopback'i eraldus on teenuse cgroup'is kontrollitud. Jaama marsruudi
+lisamisel kontrolli teenuse identiteediga uuesti, et jaama tee jääb suletuks. Avaliku postkontori konfiguratsiooni
 ei lisata jaama ega kaamerate proxy't. Jaam töötab dropletist eraldi.
 
 ## Privaatse Stationi HTTPS
@@ -147,6 +173,9 @@ VPN kuulaja ja taasta loopback. Kontrollid laboris on TODO.
    Võrdle varukoopiaga ning kinnita SSH ja avaliku postkontori taastunud seis.
 
 ## 48 tunni seire pärast loa saamist
+
+Käivita seire kodust kaugühenduse kaudu Lab 3 viimase tööna pärast
+seadistuse ja füüsiliste katsete lõpetamist. [Tööjärjekord](../../README.md#g-48-tunni-lõppseire).
 
 Kasuta Linuxi dropletil kinnitatud liidest, arvulist seiresihti ning UTC
 algust. Määra muutujad tegelikest katseandmetest. Logi ja selle

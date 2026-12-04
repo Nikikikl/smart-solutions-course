@@ -58,8 +58,10 @@ ei ole VPN-i ega kahe füüsilise kaamera mõõtmistulemused.
 
 ## Tunneli 48 tunni logi
 
-[tunnel_48h.csv](../data/tunnel_48h.csv) kogutakse tulevikus dropleti poolt:
-üks kontroll läbi tunneli iga 10 sekundi järel, järjest 48 tundi.
+Kohustuslik seire käivitatakse kodust [Lab 3 lõpus](../README.md#g-48-tunni-lõppseire),
+pärast seadistuse ja füüsiliste katsete lõpetamist. Droplet kogub
+[tunnel_48h.csv](../data/tunnel_48h.csv) andmed.
+Droplet saadab ühe pingi läbi tunneli iga 10 sekundi järel, järjest 48 tundi.
 Tegeliku seire siht, liides, timeout ja marsruudi kinnitamine: TODO.
 
 | Veerg | Tähendus ja ühik |

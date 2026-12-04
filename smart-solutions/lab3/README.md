@@ -4,7 +4,7 @@
 
 **Välja antud:** 28.10.26 | **Tellimise kuupäev:** 06.11.2026 | **Esimene kaitsmine:** 19.11.2026, veebis
 
-[Ametlik ülesanne](assignment-EST.md) · [Praegune seis](#praegune-seis-13112026) ·
+[Ametlik ülesanne](assignment-EST.md) · [Praegune seis](#praegune-seis-04122026) ·
 [Tõendid](#tõendid-ja-tulemused) · [Arhitektuur](#süsteemi-arhitektuur) ·
 [Tööplaan](#tööplaan) · [Kiirstart](#kiirstart-ilma-riistvarata) ·
 [Kaitsmine](#kaitsmise-juhend) · [Kontrollnimekiri](#kontrollnimekiri) ·
@@ -30,7 +30,7 @@ klapi ja UV LED-i seaded ning kohalikud testinupud.
 Avalik HTTPS-postkontor on tööde tellimiseks. Privaatne VPN on
 kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
 
-## Praegune seis (13.11.2026)
+## Praegune seis (04.12.2026)
 
 - **Tarkvara.** Olemas on WireGuardi logija ja võrguühenduseta analüüs,
   klapi ja UV olekumudel ning alarmisündmuste puhver. Testid kasutavad
@@ -46,9 +46,13 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
 - **Ettevalmistus.** Aadressiplaani, marsruutide ja WireGuardi tööfailid,
   inventuurimall, ohutuskokkuleppe mustand ning mõõtemetoodika on olemas.
   Neljas mõõte-CSV-s on ainult päised. [Tööplaan](#tööplaan).
-- **Lab 3 päriskatsed.** Ruuteri ja tunneli seadistus, jaama ja kaamerate
-  ligipääs, roboti katkestuskäitumine, 48 tunni seire ning klapi ja UV
-  füüsiline juhtimine ootavad katseid. Lab 3 füüsilised tulemused on TODO.
+- **Lab 3 võrk.** ASUS on seadistatud ja tunnel dropletini taastub pärast
+  ruuteri taaskäivitust. Jaama aadress on reserveeritud. Jaam on ühendamata.
+  [Ruuteri seadistus](docs/network_plan.md#asus-e-seadistus-04122026) ·
+  [WireGuardi kontrollid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
+- **Järgmised katsed.** Ühenda jaam ja kontrolli marsruute, ligipääsu ning
+  ohutust. Tee seejärel füüsilised katsed. Kohustuslik 48 tunni seire
+  käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
 
 ## Offline-ettevalmistus (29.11.2026)
 
@@ -91,9 +95,11 @@ sünteetilise C++ salvestisega. Päris katsetulemuste väljad on ootel.
    marsruudikatse seisva robotiga. [Lab 4 lüüsi plaan](../lab4/docs/operator_lock.md).
 3. Kinnita Andmehõivega elektrilised piirid, vooluta klapp ja sõltumatu
    UV väljalülitus. UV aktiveerimine toimub ainult kohapeal.
-4. Kogu kinnitatud katses 30 + 30 vajutust, kaameramõõdikud, kolm
-   katkestuskatset ja 48 tunni logi. [Ohutus](docs/safety.md) ·
+4. Kogu kinnitatud katses 30 + 30 vajutust, kaameramõõdikud ja kolme
+   katkestuskatse tulemused. [Ohutus](docs/safety.md) ·
    [Mõõtemetoodika](docs/measurements.md).
+
+Pärast seadistuse ja füüsiliste katsete lõpetamist tee [48 tunni lõppseire](#g-48-tunni-lõppseire) kodust.
 
 ## Tõendid ja tulemused
 
@@ -156,8 +162,8 @@ toeta, lubab õppejõud varuvariandina tunneli jaamas lõpetada. Igal tunneli
 osalejal ehk peer'il on oma võtmepaar. `AllowedIPs` seob sihtvõrgud
 peer'iga ja piirab temalt vastu võetavaid lähteaadresse. Ligipääsu
 piiravad lisaks tulemüür ja teenuse autentimine.
-Avaliku postkontoriprotsessi eraldamine tunneli juhtimisrajast ja
-videovoogudest tuleb rakendada ning kontrollida. [WireGuardi plaan](docs/wireguard/README.md#ligipääs-ja-tulemüür).
+Avaliku postkontori väljund on piiratud loopback'iga. Jaama marsruudi
+lisamisel tuleb kinnitada, et eraldus püsib. [WireGuardi plaan](docs/wireguard/README.md#ligipääs-ja-tulemüür).
 
 **KAARDISTA ISE — eesmärk nii, nagu ta tegelikult välja tuli.**
 
@@ -173,7 +179,7 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Labori 1 ja 2 asjad töötavad uues võrgus edasi: jaam liigutab robotit, Atom käib postkontoris ja sõnum paneb roboti tööle, kaamerad on jaama lehel.
 - [ ] Ruutimistabel loetud jaamas ja ruuteris, iga rea kohta üks lause. Kolm teekonda ennustatud ja siis mõõdetud.
 - [ ] NAT nähtud: mis aadressi pealt droplet sind näeb, ja miks see ei ole su jaama aadress.
-- [ ] Tunnel üleval ruuteri ja dropleti vahel. Tuleb pärast ruuteri taaskäivitust ise tagasi.
+- [x] Tunnel üleval ruuteri ja dropleti vahel. Tuleb pärast ruuteri taaskäivitust ise tagasi.
 - [ ] Telefon on tunnelis: jaama leht avaneb telefonist, mille WiFi on välja lülitatud, ja nupud liigutavad robotit.
 - [ ] Ilma tunnelita ei pääse jaamani ega robotini väljast keegi. Kontrollitud väljast.
 - [ ] Üks marsruut meelega katki tehtud: ennustus, mis lakkab töötamast, ja mis päriselt lakkas.
@@ -186,23 +192,31 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Tellimus 06.11 failis `docs/bom.md`.
 - [ ] Repo ja arenduspäevik täidetud, tag `smart-solutions-lab3`.
 
+**Seis 04.12.2026.** Punkt 6 on täidetud. Tunnel taastus kasutaja vaatluse
+järgi hiljemalt 138 sekundiga. Punkt 2 on osaliselt täidetud. ASUS on
+seadistatud, administraatori parool on vahetatud ja jaama DHCP-reservatsioon
+on salvestatud. Laboriseadmete ühendamine ja püsiaadresside kontroll on
+pooleli. Punkti 3 puhul on kinnitatud avalik HTTPS ja postkontori `/health`.
+Lab 1 ja Lab 2 seadmete töövood uues võrgus ootavad katseid. Punkt 13
+jääb [lõppseireks](#g-48-tunni-lõppseire).
+
 **KAARDISTA ISE — kuupäevad ja sinu enda sammud.**
 
-TODO — täita päris töö käigus.
+04.12.2026 tulemused on [arenduspäevikus](#arenduspäevik).
 
 ## Tööplaan
 
 Punktinumbrid viitavad [ametliku kontrollnimekirja](#kontrollnimekiri)
 järjekorrale. Kasuta etappe töö korraldamiseks ja tõendite leidmiseks.
-Kõik 17 punkti on avatud.
+Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
 
 ### A. Inventuur ja aadressiplaan
 
 - **Eeldus ja alus (punktid 1, 16).** Vaja on õppejõu ruuterit,
   admin-ligipääsu, labori võrgupesa ja seadmete loendit. Alusta olemasoleva
   aadressi- ja inventuurimalli põhjal.
-- **Järgmine töö.** Kontrolli laboris ruuteri mudelit, WireGuardi tuge,
-  kaableid ja jaama Etherneti ühendust. Pane paberile ja draw.io-sse
+- **Järgmine töö.** Kontrolli laboris kaableid ja ülejäänud seadmete
+  inventuuri. Pane paberile ja draw.io-sse
   seadmed, alamvõrgud ning kes aadressid määrab. Põhjenda roboti aadressi
   säilitamise või muutmise otsus. Tellimuse tegelik seis vajab kinnitamist.
 - **Tõend ja failid.** Kanna kontrollitud seadmed, LAN/WAN piirid ja
@@ -216,8 +230,9 @@ Kõik 17 punkti on avatud.
 
 - **Eeldus ja alus (punktid 2–5).** Vajalikud on kinnitatud aadressiplaan
   ja ruuteri ligipääs. Jaama ning ruuteri tabelite jaoks on väljad olemas.
-- **Järgmine töö.** Seadista püsivad aadressid kinnitatud plaani järgi ja
-  vaheta ruuteri vaikimisi admin-parool. Kontrolli Lab 1 ja 2 töövooge uues
+- **Järgmine töö.** Ühenda jaam ASUS-e LAN-i ning kinnita jaamas
+  reserveeritud IP-aadress ja vaikelüüs. Seadista ülejäänud püsivad
+  aadressid kinnitatud plaani järgi. Kontrolli Lab 1 ja 2 töövooge uues
   võrgus ohutuskokkuleppe järgi. Ennusta jaama teed robotini, dropletini
   ja internetti ning võrdle ennustusi vaatlustega. Selgita, millist
   lähteaadressi droplet näeb. NAT tähendab aadressi teisendamist võrgu piiril.
@@ -233,9 +248,9 @@ Kõik 17 punkti on avatud.
 - **Eeldus ja alus (punktid 6–9).** Vaja on kinnitatud tunneli
   lõpp-punkte ja volitatud ligipääsu. WireGuardi plaanis on peer'ide
   rollid ning lubatud teede kontrolli väljad.
-- **Järgmine töö.** Kinnita iga lubatud tee eesmärk, jaama ligipääsupiir
-  ja avaliku postkontori eraldus. Kontrolli tunnelit pärast ruuteri
-  taaskäivitust ja ligipääsu väljast ilma tunnelita. Pane enne
+- **Järgmine töö.** Kinnita jaama marsruut ja tagasitee, jaama
+  ligipääsupiir ning postkontori eralduse püsimine. Kontrolli ligipääsu
+  väljast ilma tunnelita. Pane enne
   marsruudikatset kirja ennustus ja taastamisplaan. Seejärel võrdle
   tulemust ennustusega ja kinnita taastumine. Telefoni jaama- ja
   liikumiskatse eeldused on etapis D.
@@ -266,24 +281,22 @@ Kõik 17 punkti on avatud.
   [WireGuardi kontrollid](docs/wireguard/README.md#tulevased-kontrollid) ·
   [Ohutuskokkulepe](docs/safety.md#otsejuhtimise-eeltingimused).
 
-### E. Latentsus, katkestused ja 48 tunni seire
+### E. Latentsus, kaamerad ja katkestuskatsed
 
-- **Eeldus ja alus (punktid 10–13).** Olemas on mõõtemetoodika,
-  CSV-päised ja testitud logija. Mõõtmiseks on vaja toimivat tunnelit,
+- **Eeldus ja alus (punktid 10–12).** Olemas on mõõtemetoodika ja
+  CSV-päised. Mõõtmiseks on vaja toimivat tunnelit,
   võrreldavaid katsetingimusi ning kohapeal kinnitatud ohutut
   katkestuskäitumist.
 - **Järgmine töö.** Mõõda 30 vajutust kohalikus võrgus ja 30 läbi tunneli
   ning võrdle kummagi seeria keskmist ja maksimumi. Mõõda mõlema kaamera
   viidet, kaadrisagedust ja ribalaiust. Pärast kohalikku ohutuskontrolli
-  dokumenteeri kolm katkestuskatset koos taastumisega. Kogu dropletilt
-  48 tunni logi ja arvuta vaadeldud katkestused ning andmekatvus.
+  dokumenteeri kolm katkestuskatset koos taastumisega.
 - **Tõend ja failid.** Salvesta tingimused, ajabaas ja toortõendid koos
   mõõteridadega. Katkestuskatsete käitumine ja taastamine lähevad
-  ohutuskokkuleppesse. Analüsaator töötab võrguühenduseta. Mõõteridade
-  kogumine vajab laborit ning 48 tunni seire ka päris dropletit.
+  ohutuskokkuleppesse. Mõõteridade kogumine vajab laborit.
   [Metoodika](docs/measurements.md) · [Kohalik latentsus](data/latency_local.csv) ·
   [VPN-latentsus](data/latency_vpn.csv) · [Kaamerad](data/camera_vpn_metrics.csv) ·
-  [Tunneli logi](data/tunnel_48h.csv) · [Katkestuskatsed](docs/safety.md#vpn-i-kadumine-liikumisel).
+  [Katkestuskatsed](docs/safety.md#vpn-i-kadumine-liikumisel).
 
 ### F. Atomi klapi- ja UV-liides
 
@@ -303,6 +316,23 @@ Kõik 17 punkti on avatud.
   pneumaatilised ja UV kontrollid vajavad kohapealset riistvara.
   [Atomi lehe plaan](docs/atom_page.md) · [UV ja süstlaharu](docs/safety.md#uv-ja-süstlaharu) ·
   [Seotud kursused](#vajalikud-sisendid-varasematest-laboritest).
+
+### G. 48 tunni lõppseire
+
+- **Eeldus (punkt 13).** Õppejõu Kaspar Kallase 04.12.2026 suulise
+  täpsustuse järgi toimub kohustuslik seire Lab 3 lõpus, pärast
+  seadistuse lõpetamist ja füüsilisi katseid. Käivita seire kodust
+  kaugühenduse kaudu. Mõõtmised teeb droplet.
+- **Järjekord.** Ühenda jaam ning kinnita VPN-i marsruut ja tagasitee.
+  Lõpeta ligipääsu-, ohutus- ja füüsilised katsed, sealhulgas Atomi
+  klapi ja UV katsed. Kinnita seiresiht ja ICMP-vastus ning käivita
+  olemasolev logija. Droplet saadab iga 10 sekundi järel ühe pingi
+  läbi tunneli 48 tunni jooksul.
+- **Tõend ja failid.** Säilita 48 tunni CSV, arvuta katkestuste arv,
+  kestused, kättesaadavus ja andmekatvus. Seiret pole käivitatud.
+  [Käivitusjuhend](docs/wireguard/README.md#48-tunni-seire-pärast-loa-saamist) ·
+  [Metoodika](docs/measurements.md#tunneli-48-tunni-logi) ·
+  [Tunneli logi](data/tunnel_48h.csv).
 
 Punkti 17 jaoks kogu tööfailid ja päris töö kuupäevaga päevikukanded.
 Esitamise tag kuulub lõplikule esitamisele.
@@ -505,6 +535,45 @@ postkontori taasesitus kasutasid sama operaatorilukku. Lauakaamera
 ning heartbeat'i kadu ja taaskäivitus nõudsid uut kohalikku luba.
 DA3 algne importija töötles sünteetilise kõvera, pildi ja alarmi.
 Seadmete ja päris katkestuskaitse katsed on ootel.
+
+**04.12.2026 — ASUS-e ja dropleti WireGuardi ühenduse kontroll**
+
+- ASUS-e ja dropleti käepigistus toimis ning uuenes lühikese vaatluse ajal.
+  Kolme keepalive-paketi vahed olid 25,091 s ja 25,088 s.
+- Dropletilt saadetud kolmele ICMP-päringule ASUS ei vastanud.
+  Lubati dropletil `wg-quick@wg-lab3.service` automaatkäivitus. Teenust ega
+  dropletit ei taaskäivitatud. IPv4 ja IPv6 edastus jäi välja.
+- ASUS-e käsitsi taaskäivituse kontroll on ette valmistatud. Jaama
+  võrguseaded, telefon ja 48 tunni seire on ootel.
+  [Kontrolli tõendid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
+
+**04.12.2026 — WireGuardi automaatne taastumine pärast ASUS-e taaskäivitust**
+
+- Kasutaja vajutas ASUS-e haldusliideses `Reboot` kell 19:01:29 EET.
+  Wi-Fi ja WireGuard taastusid käsitsi profiili aktiveerimata. VPN Fusion
+  näitas kell 19:03:47 olekut `Connected`, seega oli ühendus kasutaja
+  vaatluse järgi taastunud hiljemalt 2 min 18 s pärast taaskäivituse algust.
+- Droplet näitas viimaseks käepigistuseks 19:05:04. Esimese
+  taaskäivitusjärgse käepigistuse täpne aeg jäi salvestamata.
+  Vaikeprofiili ajal töötasid Macist tava-HTTPS ja Lab 2 postkontori
+  `/health`. Jaama võrguseaded, telefon ja 48 tunni seire on ootel.
+  [Kontrolli tõendid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
+
+**04.12.2026 — jaama DHCP-reservatsioon ASUS-es**
+
+ASUS-e haldusliideses salvestati ja kontrolliti jaama DHCP-reservatsiooni
+aadressile `192.168.1.20`. Jaam ei olnud veel ühendatud. 48 tunni seiret
+ei käivitatud. [DHCP kontroll ja reservatsiooni andmed](docs/network_plan.md#jaama-dhcp-reservatsioon-04122026).
+
+**04.12.2026 — ruuteri seadistus ja lõppseire tööjärjekord**
+
+ASUS RT-BE58U lähtestati tehaseseadetele ja seadistati laboris.
+Administraatori parool vahetati ning internetti kontrolliti Etherneti
+ja Wi-Fi kaudu. [Kinnitatud ruuteri seaded](docs/network_plan.md#asus-e-seadistus-04122026).
+
+Õppejõud Kaspar Kallas täpsustas suuliselt 04.12.2026, et kohustuslik
+48 tunni seire tehakse Lab 3 lõpus kodust, pärast seadistuse lõpetamist
+ja füüsilisi katseid. [Uuendatud tööjärjekord](#g-48-tunni-lõppseire).
 
 ### Väljundid ja tulemused
 
