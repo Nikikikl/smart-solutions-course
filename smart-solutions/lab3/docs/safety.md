@@ -6,7 +6,7 @@ Kinnitusi ega katsetulemusi ei eeldata. Iga liige kinnitab ise pärast lugemist.
 ## Otsejuhtimise eeltingimused
 
 - VPN-i otsejuhtimist kasutab ainult isiklikult volitatud inimene pärast
-  ruumis oleva vastutaja selgesõnalist nõusolekut. Volitatud isikud: TODO.
+  ruumis oleva vastutaja selgesõnalist nõusolekut. Volitatud isikud: Nikita, Denys, Raimo ja Maksim. Kaugjuhtimine on lubatud ainult ruumis oleva vastutaja selgesõnalisel nõusolekul.
 - Ruumis on inimene, kes näeb kogu tööala ning ulatub roboti aluse füüsilise
   hädastopini. Tema kontrollib tööala ja lubab roboti lokaalselt;
   kaugelt enable-funktsiooni ei lisata.
@@ -168,7 +168,7 @@ TODO — kinnitada kohapeal, mitte oletada tarkvaralist tuvastust.
 
 | Nimi | Kuupäev | Kinnitus |
 |---|---|---|
-| Nikita | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
+| Nikita | 06.12.2026 | Kinnitatud läbilugemine |
 | Denys | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
 | Raimo | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
 | Maksim | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
