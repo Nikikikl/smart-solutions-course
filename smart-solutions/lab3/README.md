@@ -193,7 +193,7 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Ilma tunnelita ei pääse jaamani ega robotini väljast keegi. Kontrollitud väljast.
 - [ ] Üks marsruut meelega katki tehtud: ennustus, mis lakkab töötamast, ja mis päriselt lakkas.
 - [ ] Latentsus mõõdetud: 30 vajutust labori võrgus ja 30 läbi tunneli.
-- [ ] Mõlemad kaamerad läbi tunneli: viide, kaadrisagedus, ribalaius.
+- [x] Mõlemad kaamerad läbi tunneli: viide, kaadrisagedus, ribalaius.
 - [ ] Ühenduse katkemine keset liigutust otsustatud, tehtud ja kolm korda läbi proovitud.
 - [ ] Tunneli logi 48 tundi dropleti poolt, katkestused üles loetud.
 - [ ] Labori 2 ohutuskokkulepe otsejuhtimise jaoks täiendatud ja kõigil meeskonnaliikmetel loetud.
@@ -201,15 +201,14 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Tellimus 06.11 failis `docs/bom.md`.
 - [ ] Repo ja arenduspäevik täidetud, tag `smart-solutions-lab3`.
 
-**Seis 05.12.2026.** Punkt 6 on täidetud. Tunnel taastus kasutaja vaatluse
-järgi hiljemalt 138 sekundiga. Punkt 2 on osaliselt täidetud. ASUS on
-seadistatud, administraatori parool on vahetatud ja jaama DHCP-reservatsioon
-on salvestatud. Laboriseadmete ühendamine ja püsiaadresside kontroll on
-pooleli. Punkti 3 puhul on kinnitatud avalik HTTPS ja postkontori `/health`.
-Lab 1 ja Lab 2 seadmete töövood uues võrgus ootavad katseid. Punkti 7
-jaamavaade on mobiilivõrgus ja VPN-is kinnitatud näidisvoogudega.
-Roboti juhtimist ei katsetatud. Punkti 8 puhul kinnitati, et jaama
-leht jäi mobiilivõrgus VPN-ita suletuks. Roboti eraldi kontroll on ootel.
+**Seis 05.12.2026.** Punkt 6 on täidetud: tunnel taastus kasutaja vaatluse
+järgi hiljemalt 138 sekundiga. Punkt 11 on täidetud: mõlema VPN-kaamera
+viide, kaadrisagedus ja ribalaius on [mõõdetud ja võrreldud](docs/measurements.md#mõlemad-kaamerad-vpn-i-kaudu).
+MacBook ja Atom said ASUS-elt reserveeritud aadressid. Atom tegi edukalt
+HTTPS-pollingut ning dropletis fikseeriti selle lähteaadress.
+[Ruutimine ja NAT](docs/routing.md). Telefonis avanes Hub mobiilse
+andmeside ja VPN-iga. VPN-ita jäi jaama leht suletuks. MG400 käsuraja
+ja katsed kinnitame [laboris](#allesjäänud-kohustuslikud-katsed).
 Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
 
 **KAARDISTA ISE — kuupäevad ja sinu enda sammud.**
@@ -220,7 +219,7 @@ Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
 
 Punktinumbrid viitavad [ametliku kontrollnimekirja](#kontrollnimekiri)
 järjekorrale. Kasuta etappe töö korraldamiseks ja tõendite leidmiseks.
-Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
+Punktid 6 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#allesjäänud-kohustuslikud-katsed).
 
 ### A. Inventuur ja aadressiplaan
 
@@ -317,9 +316,9 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
   sündmuste puhver ja Atomi lehe plaan. Andmehõivega tuleb kokku leppida
   käsud, vahemikud ja elektriline liides. Tööriista katsed eeldavad
   kontrollitud sobivust ja nelja flantsinihet.
-- **Järgmine töö.** Ühenda ja kontrolli laboris GPIO, relee, ISR ja
-  LED-draiver. Lisa klapi impulsi ning UV kestuse ja ülempiiri seaded
-  koos kohalike testinuppudega. Kinnita süstlaharu ohutu vooluta olek,
+- **Järgmine töö.** NORMAL-i olemasoleval lehel on klapi ja UV simulatsioon
+  koos Atomi nupu kinnitusega. Kooskõlasta Andmehõivega ja kontrolli
+  laboris GPIO, relee, ISR ja LED-draiver. Kinnita süstlaharu ohutu vooluta olek,
   UV sõltumatu blokeering ja automaatne kustumine ka ühenduse kadumisel.
   UV aktiveerimine on kohalik, 405 nm kaitseprillidega ja läbipaistmatu
   katte all.
@@ -350,6 +349,40 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
 
 Punkti 17 jaoks kogu tööfailid ja päris töö kuupäevaga päevikukanded.
 Esitamise tag kuulub lõplikule esitamisele.
+
+## Allesjäänud kohustuslikud katsed
+
+1. **Võrk ja kohalik töövoog (1–4).** Kinnita laboris MG400 staatiline
+   aadress ja MacBooki tee robotini. Täienda skeemi kinnitatud aadressiga
+   ning lisa paberil aadressiplaan ja ASUS-e seadetõend. Kinnita koos
+   õppejõuga USB-kaamera käsitlus aadressinõudes. Näita kohalikku jaama
+   pärisliikumist ja ühte kontrollitud Lab 2 postkontori tööd uues võrgus.
+   Jaama ja ASUS-e tabelid ning kaks avalikku jälitust on [valmis](docs/routing.md).
+2. **Ohutus ja telefoni ligipääs (7–9, 14).** Kõik liikmed loevad ja
+   kinnitavad [ohutuskokkuleppe](docs/safety.md#meeskonna-kinnitused).
+   Enne Real-i kinnita tööriista ohutu Z ja lauakaamera vaade ning määra
+   inimene hädastopi juurde. Proovi telefoni kaudu ohutut liikumist ja
+   kontrolli, et robot oleks väljast VPN-ita kättesaamatu. Tee prognoosiga
+   [taastatav marsruudikatse](docs/routing.md#tahtlikult-katkine-marsruut).
+3. **Liikumise mõõtmine ja katkestused (10, 12).** Kasuta sama ohutut
+   liigutust 30 kohalikus ja 30 VPN-i katses ning arvuta kummagi seeria
+   keskmine ja maksimum. Tee kolm eraldi VPN-i katkestust liikumise ajal,
+   kinnita seiskumine ja uue kohaliku loa vajadus ning säilita tõend.
+   [Mõõtmine](docs/measurements.md#juhtimislatentsus) ·
+   [Katkestuskatse](docs/measurements.md#vpn-i-kadumine-liikumise-ajal).
+4. **Klapp ja UV (15).** Kinnita ühine Andmehõive elektri- ja ohutusliides
+   ning alles siis laadi loaga NORMAL-i versioon. Kontrolli Atomi lehe
+   kohalikku kinnitust, päris klapi üht impulssi ja vooluta olekut. Kinnita
+   UV kestuse füüsiline ülempiir, sõltumatu blokeering ja LED-i kustumine
+   pärast võrgu või brauseri katkestust. [Atomi leht](docs/atom_page.md).
+5. **Lõppseire (13).** Pärast laborikatseid kinnita püsiv ICMP-siht ja
+   käivita kodust dropletil 48 tunni seire (üks proov iga 10 sekundi järel).
+   Salvesta CSV, katkestused, kättesaadavus ja pikim katkestus.
+   [Seirejuhend](docs/wireguard/README.md#48-tunni-seire-pärast-loa-saamist).
+
+Esitamiseks on veel vaja kinnitada NAT-i täpne teisenduste arv, kui
+WAN-i liiklustõend on saadaval (5), lisada 06.11 tellimuse tõend või
+otsus [BOM-i](docs/bom.md) (16) ning kinnitada lõplik esitamise tag (17).
 
 ## Kiirstart ilma riistvarata
 
@@ -707,6 +740,15 @@ latentsuse read ise. Robotit ei liigutatud.
 [Ohutus](docs/safety.md#päris-mg400-jaama-kaudu-05122026) ·
 [Käivitus](docs/wireguard/README.md#päris-mg400-jaama-kaudu) ·
 [Latentsuse meetod](docs/measurements.md#meetod-05122026).
+
+**05.12.2026 — kodune Station ja NORMAL-i simulatsioon**
+
+Codex uuendas MacBookis Hubi privaatse töökoopia ja kontrollis jaama
+simulatsioonis. NORMAL-i olemasolevale seadetelehele lisati klapi ja UV
+simulatsioon, mis nõuab Atomi nuppu. Läbisid 2 Stationi testi, 71 sihitud
+native-testi ja NORMAL-i koostamine. Seadmeid ei ühendatud.
+[Station](docs/wireguard/README.md#mg400-station-hub-simulatsioonis) ·
+[Atom](docs/atom_page.md#normal-i-klapi-ja-uv-simulatsioon-05122026).
 
 ### Väljundid ja tulemused
 

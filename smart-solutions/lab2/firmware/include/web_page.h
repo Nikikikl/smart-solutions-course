@@ -39,6 +39,15 @@ button{margin:.4rem .4rem .4rem 0;padding:.5rem}.note{color:#555}.error{color:#a
   <div class="value"><strong>Voltage (V)</strong><span id="voltageV">not calibrated</span></div>
   <div class="value"><strong>Pressure (kPa)</strong><span id="pressureKpa">not calibrated</span></div>
 </div>
+<hr><h2>Labor 3 · klapp ja UV</h2>
+<p class="note">Simulatsioon. Päris väljundid on keelatud. Katse kinnitatakse Atomi nupuga seadistusvõrgus.</p>
+<fieldset id="lab3Controls" disabled>
+<label>Klapi impulss (1–2000 ms) <input id="lab3ValveMs" type="number" min="1" max="2000" value="20"></label>
+<button onclick="testLab3('valve', lab3ValveMs)">Testi klappi</button>
+<label>UV kestus (10–1000 ms, simulatsioon) <input id="lab3UvMs" type="number" min="10" max="1000" value="100"></label>
+<button onclick="testLab3('uv', lab3UvMs)">Testi UV-d</button>
+</fieldset>
+<p id="lab3Status" role="status" class="note"></p>
 <script>
 const statusEl=document.getElementById('status');
 let setupToken='';
@@ -54,7 +63,9 @@ async function showSave(response, status){
     const result=await (await fetch('/settings',{cache:'no-store'})).json();
     if(result.setup_request!==id){status.textContent='Request changed; review settings.'; return}
     if(result.setup_status==='pending')continue;
-    status.textContent=result.setup_status==='saved_wifi_restart'
+    status.textContent=result.setup_status==='lab3_mock_started'
+      ?'Simulatsioon käivitatud · '+result.lab3_preview
+      :result.setup_status==='saved_wifi_restart'
       ?'Saved. Restart the Atom to apply Wi-Fi settings.'
       :result.setup_status==='saved'?'Saved.':result.setup_status;
     return;
@@ -62,7 +73,7 @@ async function showSave(response, status){
   status.textContent='Request expired.';
 }
 async function load(){try{const r=await fetch('/settings');const s=await r.json();
-setupToken=s.setup_token||'';ssid.value=s.ssid||'';serverUrl.value=s.server_url||'';pollMs.value=s.poll_interval_ms||1000;
+setupToken=s.setup_token||'';lab3Controls.disabled=!setupToken;lab3Status.textContent=s.lab3_preview||'';ssid.value=s.ssid||'';serverUrl.value=s.server_url||'';pollMs.value=s.poll_interval_ms||1000;
 devHttp.checked=!!s.dev_http;statusEl.textContent='Mode: '+s.wifi_mode+' · '+s.post_office_status;
 }catch(e){statusEl.textContent='Load failed: '+e.message;statusEl.className='error'}
 await loadPressure()}
@@ -71,6 +82,12 @@ f.set('wifi_pass',wifiPass.value);f.set('wifi_open',wifiOpen.checked?'1':'0');f.
 f.set('poll_interval_ms',pollMs.value);
 f.set('dev_http',devHttp.checked?'1':'0');const r=await fetch('/settings',{method:'POST',
 headers:{...setupHeaders(),'Content-Type':'application/x-www-form-urlencoded'},body:f});wifiPass.value='';wifiOpen.checked=false;await showSave(r,statusEl)}
+async function testLab3(kind,input){
+  if(!input.reportValidity())return;
+  try{const r=await fetch('/lab3/preview',{method:'POST',headers:setupHeaders(),
+    body:new URLSearchParams({kind,ms:input.value})});await showSave(r,lab3Status)}
+  catch{lab3Status.textContent='Ühendus puudub'}
+}
 async function testServer(){statusEl.textContent='Testing health endpoint…';try{const r=await fetch('/test/post-office',{method:'POST',headers:setupHeaders()});
 const p=await r.json();statusEl.textContent=p.result+' · HTTP '+(p.http_status??'—')+' · server answered: '+(p.server_response||'(no response)');
 statusEl.className=r.ok?'':'error'}catch(e){statusEl.textContent='Server test failed: '+e.message;statusEl.className='error'}}

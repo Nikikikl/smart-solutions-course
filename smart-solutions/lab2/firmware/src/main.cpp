@@ -11,6 +11,8 @@
 #include <esp_system.h>
 #include <time.h>
 
+#include "actuator_bench.h"  // decimalOperationId
+#include "normal_actuator_preview.h"
 #include "persistent_state.h"
 #include "display_image_job.h"
 #include "display_image_renderer.h"
@@ -67,7 +69,8 @@ struct StationWifi {
   String password;
 };
 
-enum class SetupKind { Network, Pressure, Bearer };
+enum class SetupKind { Network, Pressure, Bearer, ActuatorPreview };
+actuator::NormalPreview actuatorPreview;
 struct SetupChange {
   SetupKind kind = SetupKind::Network;
   postoffice::Settings office;
@@ -76,6 +79,8 @@ struct SetupChange {
   pressure::Calibration calibration;
   bool sensorConfirmed = false;
   String key;
+  actuator::NormalPreview::Test previewTest = actuator::NormalPreview::Test::Valve;
+  actuator::Tick previewMs = 0;
 };
 
 postoffice::SetupApproval approval;
@@ -313,6 +318,13 @@ void handleSettingsGet() {
     document["setup_token"] = setupToken;
     document["setup_request"] = approval.generation();
     document["setup_status"] = setupStatus;
+    using actuator::State;
+    switch (actuatorPreview.state()) {
+      case State::Dispensing: document["lab3_preview"] = "DISPENSING_MOCK"; break;
+      case State::UvActive: document["lab3_preview"] = "UV_MOCK"; break;
+      case State::Idle: document["lab3_preview"] = "IDLE"; break;
+      default: document["lab3_preview"] = "BLOCKED"; break;
+    }
   }
   webServer.sendHeader("Cache-Control", "no-store");
   document["server_url"] = settings.serverUrl;
@@ -385,6 +397,30 @@ void handleSettingsPost() {
   change.wifiChanged = proposed.ssid != current.ssid || proposed.password != current.password;
   String preview = candidate.serverUrl;
   if (change.wifiChanged) preview = "Wi-Fi: " + proposed.ssid + "\n" + preview;
+  if (!stageSetup(std::move(change), preview)) {
+    webServer.send(409, "application/json", "{\"error\":\"setup_or_job_pending\"}");
+    return;
+  }
+  sendSetupStaged();
+}
+
+void handleActuatorPreview() {
+  if (!requireLocalSetup()) return;
+  using Preview = actuator::NormalPreview;
+  const String kind = webServer.arg("kind");
+  const auto test = kind == "valve" ? Preview::Test::Valve : Preview::Test::Uv;
+  const auto ms = actuator::decimalOperationId(webServer.arg("ms").c_str());
+  if (webServer.args() != 2 || (kind != "valve" && kind != "uv") ||
+      !Preview::validDuration(test, ms)) {
+    webServer.send(400, "application/json", "{\"error\":\"invalid_preview\"}");
+    return;
+  }
+  SetupChange change;
+  change.kind = SetupKind::ActuatorPreview;
+  change.previewTest = test;
+  change.previewMs = static_cast<actuator::Tick>(ms);
+  const String preview = String(test == Preview::Test::Valve ? "Klapp MOCK " : "UV MOCK ") +
+                         String(change.previewMs) + " ms";
   if (!stageSetup(std::move(change), preview)) {
     webServer.send(409, "application/json", "{\"error\":\"setup_or_job_pending\"}");
     return;
@@ -553,6 +589,10 @@ void handleState() {
 }
 
 const char* applySetupChange() {
+  if (staged.kind == SetupKind::ActuatorPreview) {
+    const auto result = actuatorPreview.startConfirmed(staged.previewTest, staged.previewMs, millis());
+    return result == actuator::Result::Accepted ? "lab3_mock_started" : "lab3_mock_refused";
+  }
   if (staged.kind == SetupKind::Pressure) {
     if (!pressureSettingsStore.save(staged.calibration)) return "storage_failed";
     pressureCalibration = staged.calibration;
@@ -624,6 +664,7 @@ void serviceSetup(uint32_t now) {
 void networkTask(void*) {
   bool lastConnected = false;
   for (;;) {
+    actuatorPreview.update(millis());
     serviceSetup(millis());
     webServer.handleClient();
     if (accessPointActive) dnsServer.processNextRequest();
@@ -741,6 +782,7 @@ void setup() {
   webServer.on("/settings", HTTP_POST, handleSettingsPost);
   webServer.on("/state", HTTP_GET, handleState);
   webServer.on("/test/post-office", HTTP_POST, handlePostOfficeTest);
+  webServer.on("/lab3/preview", HTTP_POST, handleActuatorPreview);
   webServer.on("/pressure/settings", HTTP_GET, handlePressureSettingsGet);
   webServer.on("/pressure/settings", HTTP_POST, handlePressureSettingsPost);
   webServer.on("/test/pressure", HTTP_POST, handlePressureTest);

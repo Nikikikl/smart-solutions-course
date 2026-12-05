@@ -1,8 +1,8 @@
 # Lab 3 olemasoleva Atomi lehe laienduse plaan
 
 Kasutatakse olemasolevat AtomS3 seadete/testide lehte; uut lehte ei looda.
-Klapi ja UV seaded ning klapi näidisimpulss on Lab 3 BENCH-i
-olemasoleva Atomi lehe jaotises. Füüsiline juhtimine on TODO.
+Klapi ja UV simulatsioon on olemasoleval Atomi lehel nii BENCH-i kui
+ka NORMAL-i lähtekoodis. Füüsiline juhtimine on TODO.
 
 **TODO — lõplik käsuleping ja riistvaraliides tuleb Andmehõive Lab 3-ga kokku leppida.**
 
@@ -73,8 +73,8 @@ tuleb vastus `rejected` / `ms_range`, impulsi ajal `busy`. Käsk
 ESP32 riistvarataimer. Vooluta klapi korral on süstal õhu peal ja
 pumbast lahti; see on [mõõdetud](https://github.com/Dennel04/data-acquisition-course/blob/335be5d1a78edeee6e4e0cf7d8b4a2a9b3224e35/data-acquisition/lab3/README.md#kontrollnimekiri).
 [Püsivara](https://github.com/Dennel04/data-acquisition-course/blob/335be5d1a78edeee6e4e0cf7d8b4a2a9b3224e35/data-acquisition/lab3/src/firmware/src/main.cpp).
-BENCH-i lehe 10–1000 ms on endiselt simulatsioon. Atomi lehele
-ühendamine vajab püsivara laadimist ja on TODO.
+BENCH-i lehe 10–1000 ms on endiselt simulatsioon. NORMAL-i
+simulatsioon kasutab kinnitatud klapikäsu vahemikku 1–2000 ms.
 
 UV-d püsivara ei toeta: käsk `uv` saab vastuse
 `uv_not_in_this_firmware`. UV kestus, ülempiir, GPIO, draiver ja
@@ -262,10 +262,31 @@ lülitatud ning klapp ja UV LED olid ühendamata.
 
 Lab 3 klapi ja UV näidispaneel ning `/lab3/state` kuuluvad praegu
 BENCH-i. NORMAL-is on Lab 2 seadeteleht ja postkontoriklient.
-Lab 3 juhtnuppude ühendamine NORMAL-i olemasoleva lehega koos
-riistvaraliste ohutuspiirangutega jääb eraldi ülesandeks.
+Selles katses laaditud NORMAL-is puudusid Lab 3 juhtnupud.
 
 Pärast Wi-Fi ja HTTPS-i seadete kohalikku kinnitamist sai Atom ASUS-elt
 `192.168.1.21`. Postkontor vastas Atomi pollingule HTTP 200 ja registreeris
 sama seadme heartbeat'i. Katseks ei saadetud tööd ega käivitatud
 MG400-t. [Pollingu ja NAT-i mõõtmine](routing.md#nat).
+
+### NORMAL-i klapi ja UV simulatsioon 05.12.2026
+
+Olemasoleval NORMAL-i seadetelehel on klapi impulsi (1–2000 ms) ja UV
+kestuse (10–1000 ms) väljad ning eraldi testinupud. Klapi vahemik
+pärineb `DA3_VALVE_V1` lepingust. UV vahemik on BENCH-ist üle võetud
+simulatsioonipiir. Kestus kehtib ühe kinnitatud katse jaoks.
+
+Testitaotlus tuleb Atomi kaitstud seadistusvõrgust koos olemasoleva
+seadistusseansi tunnusega. Iga katse käivitab üksnes Atomi nupu uus
+vajutus pärast LCD-l kuvatud klapi või UV taotluse kontrollimist.
+Mudel lubab korraga ühe impulsi ja lõpetab loogilise väljundi Atomi
+monotoonse kella järgi ka siis, kui brauser katkeb. Tarkvarakatse ei
+mõõda füüsilist väljalülitust. Postkontori polling, tulemuste saatmine
+ja USB-tööliides kasutavad senist rada.
+
+NORMAL koostus ja testides kontrolliti klapi vahemikku, kattuva katse
+keeldumist ning UV mudeli aegumist ilma brauserisündmuseta. Selle
+versiooni laadimine ja lehe katsed päris Atomil on TODO. Andmehõivega
+jääb kinnitada ühine väljundiadapter ja alarmi käsitlus, samuti UV
+viik, juhtimistase, draiver, kaitseblokeering ning päris kestuse ülempiir.
+[Lähtekood](../../lab2/firmware/include/normal_actuator_preview.h).

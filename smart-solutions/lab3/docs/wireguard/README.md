@@ -229,7 +229,8 @@ kohaliku `--xiao-snapshot-url` väärtuse. Kasuta korraga üht XIAO allikat.
 Vaata enne liikumiskatsete lubamist, et lauakaamera katab kogu tööala,
 lähivaade näitab tööriista ja USB-kaablid jäävad roboti ulatusest välja.
 Kontrolli mõlemat pilti telefonis sama HTTPS-aadressi kaudu.
-Mõlema päriskaamera vaade ja uue operaatorilehe telefonikatse on TODO.
+Mõlemad päriskaamerad ja Hub avanesid telefonis mobiilse andmeside ja
+VPN-i kaudu. [Kaameramõõtmised](../measurements.md#mõlemad-kaamerad-vpn-i-kaudu).
 Pordi taasavamist pärast dropleti taaskäivitust käsitle eraldi. Dropleti
 tulemüüri ja forwarding'u püsivus vajab veel kinnitamist.
 
@@ -241,8 +242,8 @@ Hubi, Lab 2, simulaatori ja mudelite kataloogid
 Hubi ja Lab 2 Pythoni sõltuvusi. Töökoopia `lab2/slot-picker/layout.json`
 väljad `camera_port` ja `pressure_port` peavad olema `null`, ka Hubi
 enesetestide jaoks. Lisa eelnevale jaama käsule
-`--hub-root "$HUB_COPY/3d-print"`. Hub ehitab vajaduse korral 3D-vaate
-töökoopiasse. Kaamera vahekaart kasutab jaama olemasolevat kaht voogu.
+`--hub-root "$HUB_COPY/3d-print"`. Enne kontrolli saab 3D-vaate luua
+Hubi töökoopias olemasoleva `sim/export_viewer.py` skriptiga. Kaamera vahekaart kasutab jaama olemasolevat kaht voogu.
 
 Hub käivitub ainult simulatsioonis, Motion väljas. Jaama terminali
 `recover FENCE` avab simulatsiooni luku. Operaatori Motion võtab sama
@@ -250,6 +251,13 @@ omandiluku, mida kasutab Lab 2 töö taasesitus. Vaatleja näeb Hubi ja pilte.
 Lingi või lauakaamera kadumisel katkestab jaam simulatsiooni. Uus töö vajab
 kohalikku taastamist. Tagasipöördeks käivita senine jaam ilma
 `--hub-root` argumendita.
+
+Koduses ettevalmistuses uuendati MacBooki privaatne Hubi töökoopia
+revisjonile `e24f4f9`. Kaamera ja rõhu jadapordid on Hubi paigutusfailis
+`null`. Jaama kohalik käivitus kasutab vaikimisi näidiskaameraid ning Real
+on välja lülitatud. VPN-i aadressid ja mTLS jäävad jaamas samaks. Hubi
+kaitstud marsruute ja omandilukku kontrolliti Flaski testkliendiga.
+Koduvõrgus jaama laboriaadressil kuulajat ei avatud.
 
 ### Päris MG400 jaama kaudu
 

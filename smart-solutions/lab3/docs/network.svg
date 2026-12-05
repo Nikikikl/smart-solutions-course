@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 952 476" role="img" aria-labelledby="title">
-  <title id="title">Lab 3 võrguplaan · aadressid on kandidaadid</title>
+  <title id="title">Lab 3 võrguplaan · 05.12.2026</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0L10 5L0 10Z" fill="#334155"/>
@@ -10,6 +10,7 @@
   <g stroke="#334155" stroke-width="2" fill="none" marker-end="url(#arrow)">
     <path d="M270 105H365"/>
     <path d="M480 163V134"/>
+    <path d="M348 193H280" stroke="#c2410c"/>
     <path d="M480 223V292" stroke-dasharray="6 4"/>
     <path d="M799 292V134" stroke="#c2410c" stroke-dasharray="6 4"/>
     <path d="M366 321L252 389"/>
@@ -22,6 +23,7 @@
     <rect x="348" y="163" width="264" height="60" rx="10"/>
   </g>
   <rect x="696" y="76" width="206" height="58" rx="10" fill="#fff7ed" stroke="#c2410c"/>
+  <rect x="52" y="163" width="228" height="60" rx="10" fill="#fff7ed" stroke="#c2410c"/>
   <g fill="#fff" stroke="#4d7c0f">
     <rect x="366" y="292" width="228" height="48" rx="10"/>
     <rect x="696" y="292" width="206" height="48" rx="10"/>
@@ -30,22 +32,23 @@
     <rect x="696" y="376" width="206" height="48" rx="10"/>
   </g>
   <g font-family="system-ui,sans-serif" font-size="14" fill="#0f172a">
-    <text x="24" y="42" font-size="23" font-weight="700">Lab 3 võrguplaan · aadressid on kandidaadid</text>
+    <text x="24" y="42" font-size="23" font-weight="700">Lab 3 võrguplaan · 05.12.2026</text>
     <text x="42" y="266" font-weight="700">Labori LAN · 192.168.1.0/24</text>
     <g text-anchor="middle">
       <text x="161" y="100">Telefon · mobiilne andmeside<tspan x="161" dy="19">WG 10.77.31.3/32</tspan></text>
       <text x="480" y="100">Droplet · privaatne WireGuard<tspan x="480" dy="19">WG 10.77.31.1/32</tspan></text>
       <text x="799" y="100">Avalik HTTPS-postkontor<tspan x="799" dy="19">Eraldi teenusepiir dropletil</tspan></text>
-      <text x="480" y="188">ASUS RT-BE58U · WAN DHCP / NAT<tspan x="480" dy="19">LAN 192.168.1.1 · WG 10.77.31.2/32</tspan></text>
-      <text x="480" y="320">MacBook · 192.168.1.20</text>
-      <text x="799" y="320">AtomS3R STA · .21</text>
-      <text x="152" y="404">MG400 · LAN · .6</text>
+      <text x="166" y="188">Laborivõrgu lüüs<tspan x="166" dy="19" font-size="12">172.26.0.1 · WAN-võrk 172.26.0.0/23</tspan></text>
+      <text x="480" y="181">ASUS RT-BE58U · WAN DHCP<tspan x="480" dy="17" font-size="12">WAN 172.26.0.66/23 · LAN 192.168.1.1/24</tspan><tspan x="480" dy="17" font-size="12">WG 10.77.31.2/32</tspan></text>
+      <text x="480" y="312">MacBook · 192.168.1.20/24<tspan x="480" dy="17" font-size="12">ASUS DHCP-reservatsioon</tspan></text>
+      <text x="799" y="312">AtomS3R · 192.168.1.21/24<tspan x="799" dy="17" font-size="12">ASUS DHCP-reservatsioon</tspan></text>
+      <text x="152" y="396">MG400 · 192.168.1.6/24<tspan x="152" dy="17" font-size="12">Staatiline, ootel kontroll</tspan></text>
       <text x="480" y="404">Lauakaamera · USB</text>
-      <text x="799" y="404">XIAO · USB või IP .22</text>
+      <text x="799" y="404">XIAO · USB, IP puudub</text>
       <text x="317" y="97" fill="#0369a1">WG</text>
       <text x="499" y="155" fill="#0369a1">WG</text>
       <text x="528" y="276" fill="#0369a1">Jaama /32 · Wi-Fi</text>
-      <text x="856" y="212" fill="#c2410c">HTTPS polling</text>
+      <text x="868" y="212" fill="#c2410c" font-size="11">HTTPS polling üle WAN-i</text>
     </g>
   </g>
 </svg>

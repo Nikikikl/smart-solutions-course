@@ -4,7 +4,8 @@
 
 Ruuteri annab õppejõud ja droplet on Lab 2 sõltuvus. Mõlema kasutusvalmidus
 kontrollitakse, kuid neid ei lisata põhjenduseta uue ostuna.
-Lab 2 dokumenteeritud droplet ei kinnita veel WireGuardi valmidust.
+ASUS RT-BE58U ja olemasoleva Lab 2 dropleti kasutamine kinnitati
+[WireGuardi katses](wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
 
 | Positsioon | Lähteinfo | Vajalik kontroll enne 06.11.2026 |
 |---|---|---|
@@ -18,7 +19,8 @@ Lab 2 dokumenteeritud droplet ei kinnita veel WireGuardi valmidust.
 
 Lõplikud kogused, ostuvajadused ja põhjendused: TODO pärast inventuuri.
 [Ühine tellimistabel](https://moodle.ut.ee/mod/url/view.php?id=1535601):
-TODO — meeskond kinnitab vajalikud read enne tähtaega.
+06.11.2026 tegeliku tellimuse read ja kuupäeva tõend on TODO. Lisa
+meeskonna kinnitatud väljavõte või otsus, et tellimust ei olnud vaja.
 
 ## 29.11.2026 lähteinfo järgmiseks inventuuriks
 

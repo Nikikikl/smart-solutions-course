@@ -59,9 +59,13 @@ vaikimisi admin-parool, hoia haldus LAN-is ja jäta WAN-i pordisuunamised
 suletuks. Jaama test-HTTPS-i kandidaatport on `8443/tcp`.
 [WireGuardi profiilid](wireguard/README.md) · [Marsruudid](routing.md).
 
-![Kavandatud Lab 3 võrguühendused](network.svg)
+![Lab 3 võrguühendused 05.12.2026](network.svg)
 
-[Muudetav draw.io fail](network.drawio).
+[Muudetav draw.io fail](network.drawio). ASUS-e WAN-i ühendatud võrk
+oli `172.26.0.0/23` ja vaikelüüs `172.26.0.1`.
+[ASUS-e ruutimistabel](routing.md#ruuteri-ruutimistabel).
+Mõlemad kaamerad töötasid jaamaga USB kaudu ja IP-aadressi ei vajanud.
+MG400 staatiline `192.168.1.6/24` jääb laboris kinnitada.
 
 ## ASUS-e seadistus 04.12.2026
 

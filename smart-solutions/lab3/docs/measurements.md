@@ -1,9 +1,7 @@
-# Lab 3 tulevaste mõõtmiste metoodika
+# Lab 3 mõõtmised ja metoodika
 
-Kõik füüsiliste mõõtmiste tulemused on TODO. Neli CSV-d jäävad ainult
-päistega; allpool on planeeritud andmetähendus ja analüüs, mitte katse tulemus.
-Olemasolevad päised on piisavad, kui iga seeria tingimused ja tõendid
-seotakse allpool kirjeldatud viidetega. Päiseid selles töös ei muudeta.
+All on mõlema VPN-kaamera mõõtmised ja Lab 2 võrdlus. Juhtimislatentsuse
+kaks seeriat, liikumise katkestuskatsed ja 48 tunni seire on veel ootel.
 
 ## Juhtimislatentsus
 
@@ -41,6 +39,13 @@ vaheline osa ei ole selles arvus. VPN-seeria ajal mõõdetakse MacBookist
 telefoni pingi RTT ning selle pool märgitakse veergu `connection`.
 Kohalikus seerias on telefon ASUS-e Wi-Fi-s, VPN on väljas ja jaama
 `--vpn-peer` on telefoni LAN-aadress. Käivitus: [jaama juhend](wireguard/README.md#päris-mg400-jaama-kaudu).
+
+Ametlikus 30 + 30 seerias fikseeri telefoni vajutus ja roboti esimene
+liikumine samas videos või muul ühisel ajaskaalal. Arvuta keskmine ja
+maksimum sellest ajavahest ning salvesta ajabaasi täpsus. Jaama
+`--latency-out` logi aitab liikumise algust ristkontrollida. Poole RTT
+liitmine on hinnang ja seda ei arvestata vajutusest liikumiseni tehtud
+mõõtmisena.
 
 ## Mõlemad kaamerad VPN-i kaudu
 

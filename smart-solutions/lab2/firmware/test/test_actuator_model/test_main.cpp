@@ -4,6 +4,7 @@
 #include <limits>
 
 #include "actuator_model.h"
+#include "normal_actuator_preview.h"
 
 using namespace actuator;
 
@@ -363,6 +364,37 @@ void comparator_irq_also_stops_uv() {
   f.assertOff(State::AlarmLocked);
 }
 
+void normal_preview_keeps_da3_valve_range_and_one_shot() {
+  NormalPreview p;
+  using Test = NormalPreview::Test;
+  TEST_ASSERT_TRUE(p.state() == State::BootBlocked);
+  TEST_ASSERT_TRUE(p.startConfirmed(Test::Valve, 2001, 0) == Result::InvalidDuration);
+  TEST_ASSERT_TRUE(p.state() == State::BootBlocked);
+  TEST_ASSERT_TRUE(p.startConfirmed(Test::Valve, 1, 50) == Result::Accepted);
+  TEST_ASSERT_TRUE(p.state() == State::Dispensing);
+  TEST_ASSERT_TRUE(p.startConfirmed(Test::Uv, 100, 50) == Result::Busy);
+  p.update(51);
+  TEST_ASSERT_TRUE(p.state() == State::Idle);
+  TEST_ASSERT_TRUE(p.startConfirmed(Test::Valve, 2000, 100) == Result::Accepted);
+  p.update(2099);
+  TEST_ASSERT_TRUE(p.state() == State::Dispensing);
+  p.update(2100);
+  TEST_ASSERT_TRUE(p.state() == State::Idle);
+}
+
+void normal_preview_uv_finishes_without_browser_actions() {
+  NormalPreview p;
+  using Test = NormalPreview::Test;
+  TEST_ASSERT_TRUE(p.startConfirmed(Test::Uv, 1001, 0) == Result::InvalidDuration);
+  TEST_ASSERT_TRUE(p.startConfirmed(Test::Uv, 1000, 7) == Result::Accepted);
+  p.update(1006);
+  TEST_ASSERT_TRUE(p.state() == State::UvActive);
+  p.update(1007);
+  TEST_ASSERT_TRUE(p.state() == State::Idle);
+  p.update(5000);
+  TEST_ASSERT_TRUE(p.state() == State::Idle);
+}
+
 }  // namespace
 
 int main() {
@@ -386,5 +418,7 @@ int main() {
   RUN_TEST(wrapped_clock_expires_at_correct_elapsed_time);
   RUN_TEST(late_timeout_does_not_cancel_a_new_pulse);
   RUN_TEST(comparator_irq_also_stops_uv);
+  RUN_TEST(normal_preview_keeps_da3_valve_range_and_one_shot);
+  RUN_TEST(normal_preview_uv_finishes_without_browser_actions);
   return UNITY_END();
 }
