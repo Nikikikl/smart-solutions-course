@@ -124,7 +124,8 @@ teised arvutid robotiga samal ajal ei ühendu. Seda kontrollib ruumis olija.
 
 Real lülitub sisse ainult jaama terminalis käsuga `real FENCE`.
 Tingimused: olek on `FREE` ja lauakaamera pilt on värske. Jaam
-ühendab roboti ja lubab selle 20% kiirusega. Z-põhi tuleb käsurealt
+ühendab roboti ja lubab selle 20% kiirusega. Kui Motionit 60 s jooksul
+sisse ei lülitata, luba aegub ja ühendus suletakse. Z-põhi tuleb käsurealt
 ja on praeguse tööriista mõõdetud madalaim punkt. Kaugelt on
 lubatud ainult Motion, südamelöök, Stop, sammu- ja hoitav liigutus
 ning Disable. Lubamine, vea kustutamine, kiirus, pump, järjestused,

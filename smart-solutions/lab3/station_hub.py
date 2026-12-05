@@ -114,8 +114,11 @@ class EmbeddedHub:
         with self.robots.lock:
             self._proof = secrets.token_hex(16)
             self.robots.select_mode("real", self._proof)
-            reply = self.robots.real.call("/enable", {})
-            if not reply.get("ok"):
+            try:
+                reply = self.robots.real.call("/enable", {})
+            except Exception as error:
+                reply = {"error": f"{type(error).__name__}: {error}"}
+            if reply.get("ok") is not True:
                 self.robots.select_mode("sim")
                 raise OwnershipDenied(f"mg400_enable_failed: {reply.get('error')}")
 
@@ -236,6 +239,7 @@ def attach_hub(app, root, simulation, cameras, z_floor=None, latency=None):
                         lease_seconds=LEASE_SECONDS, sequence_seconds=300,
                     )
                     simulation.grant = grant
+                    simulation.real_until = None
                     simulation.model.activate(grant)
                     simulation.model.admit_step(grant, "hub-simulation")
             elif not owns():

@@ -69,6 +69,7 @@ class MockGateway:
         self.hub_real = lambda: False
         self.hub_approve = None
         self.hold_until = None
+        self.real_until = None
         self.catalog = Lab1LetterCatalog()
         if not self.catalog.supports("A"):
             raise ValueError("the Lab 1 letter catalog must contain A")
@@ -82,6 +83,11 @@ class MockGateway:
                 and self.clock() >= self.hold_until):
             self.model.report_incident(self.grant, Incident.CONNECTION_LOST)
             snap = self.model.snapshot()
+        if (snap.state is State.FREE and self.real_until is not None
+                and self.clock() >= self.real_until):
+            self.real_until = None
+            if self.hub_real():
+                self.hub_stop()            # local approval unused: Real ends
         if snap.state not in (State.RESERVED, State.ACTIVE):
             if snap.state is not State.FREE and (
                     (self.grant and self.grant.owner.client_id == "cad-hub") or self.hub_real()):
@@ -191,6 +197,7 @@ class MockGateway:
                   and snap.state is State.FREE and self.hub_approve is not None):
                 self._require_camera()
                 self.hub_approve()
+                self.real_until = self.clock() + 60
             elif action == "block" and confirmation == str(snap.token):
                 self.model.block(expected_token=snap.token)
                 self.status()
