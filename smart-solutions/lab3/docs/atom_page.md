@@ -176,3 +176,62 @@ pio run -e atoms3r_lab3_bench -t upload --upload-port "$ATOM_PORT"
 - UV ülempiir, kaugaktiveerimise keeld ning automaatne kustumine: TODO
 - Brauseri sulgemise / ühenduse kadumise katse kuupäev, meetod ja tulemus: TODO
 - Mõlema testi kohaliku ohutuse tõendid: TODO
+
+### BENCH-i käivitus AtomS3R-il 05.12.2026
+
+USB kaudu tuvastati ESP32-S3-PICO-1 v0.2, 8 MiB flash'i ja 8 MiB
+PSRAM-iga. Secure Boot ja flash'i krüptimine olid väljas.
+Aadressilt `0x8000` loetud tehase partitsioonitabel vastas M5Stacki
+AtomS3R-i UserDemo tabelile. BENCH-i 8 MiB tabel kontrolliti enne
+kirjutamist. Täisvarukoopiat kokkuleppel ei tehtud. Taastamiseks on
+[M5Stacki AtomS3R-i UserDemo](https://github.com/m5stack/M5AtomS3-UserDemo/tree/atoms3r).
+
+PlatformIO keskkond `atoms3r_lab3_bench` laaditi USB kaudu ja esptool
+kinnitas kõigi kirjutatud piirkondade räsid. USB logi kinnitas Lab 3
+BENCH-i uue käivituse ja kaitstud AP. MacBooki Wi-Fi skann tuvastas
+`Lab2AtomBench` WPA2-PSK-ga. Täitureid ei ühendatud.
+
+Pärast Atomi taaskäivitust ja Androidi Wi-Fi väljalülitamist küsis
+macOS `Lab2AtomBench`-iga liitumisel uuesti parooli. MacBook ei saanud
+Atomi võrgust DHCP-aadressi ja naasis ASUS-e võrku (`192.168.1.20`).
+USB logi kinnitas kaitstud AP ja veebiserveri käivitust. Liitumistõrke
+põhjus jäi tuvastamata. Atomi avalehe ja `GET /lab3/state` vastust ei
+saanud MacBookist kontrollida.
+
+Samal päeval kell 17.28 avanes Androidi telefonis otse BENCH-i
+Wi-Fi kaudu `http://192.168.4.1/lab3/state`. Vastus kinnitas
+`BOOT_BLOCKED`, `physical_outputs: false`, `valve_ms: 20` ja
+`uv_ms: 100`. Need on simulatsiooni algseaded. Avalehe, klapi
+näidisimpulsi ja UV näidistaimeri kontroll on veel ees.
+
+Androidis avanes Atomi avalehe Lab 3 BENCH-i paneel. Klapi impulsi
+ja UV kestuse väärtus 1000 ms salvestati RAM-i. Lehel kinnitati
+`IDLE`, `physical_outputs: false` ja `next_id: 10`. Klapi testnuppu
+vajutati, kuid LCD-l olekuvahetust ei märgatud. Üksiku impulsi käiku
+nendest vaatlustest ei tuvastatud.
+
+Ühel kordusvajutusel jäi lehele `IDLE`, `next_id: 10` ja varasema
+salvestuse vastus `saved_ram_only`. Passiivses USB salvestuses puudusid
+`dispense_start` ja `dispense_end`. Olemasoleval BENCH-i lehel on
+ADC lugemise ja klapi näidisimpulsi nuppudel sama `id="test"`.
+Klapi sündmusetöötleja seotakse seetõttu DOM-is esimese ehk ADC nupuga.
+Minimaalne parandus on anda klapi nupule eraldi ID ja kasutada seda
+sündmusetöötlejas. Püsivara ei muudetud.
+
+Kohaliku nupuvajutuse järel kuvati Atomi LCD-l `UV_MOCK` ja seejärel
+naasis olek ise `IDLE`-sse. UV seadistus oli 1000 ms, tegelikku
+kestust ei mõõdetud. Selle katse ajal jäi telefoni Wi-Fi ühendatuks.
+
+Ühenduse katkestuse katses käivitati UV simulatsioon Atomi kohaliku
+nupuga ja Androidi Wi-Fi lülitati välja, kui LCD näitas `UV_MOCK`.
+LCD naasis seejärel ilma lisavajutuseta `IDLE`-sse. Katse kinnitas
+simulatsiooni automaatse lõppemise ühenduse kadumisel. Füüsiline
+UV LED oli ühendamata.
+
+Klapi testnupule anti eraldi ID `lab3-valve-test`. Uus
+`atoms3r_lab3_bench` koostati ning esptool kinnitas USB kaudu kirjutatud
+piirkondade räsid. Klapi nupu katsel sisaldas USB logi ühe sünteetilise
+operatsiooni `4` sündmusi `dispense_start` ja `dispense_end` samas
+käivitusseansis. Seadistus oli 20 ms, sündmuste sisemised ajatemplid
+olid 162 136 ms ja 162 156 ms (vahe 20 ms). Füüsilist impulssi ei
+mõõdetud. UV katset ei korratud.

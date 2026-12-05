@@ -88,7 +88,7 @@ class BenchRuntime final : private actuator::BenchSink {
 algseisu. Vabas olekus käivitab uus vajutus UV simulatsiooni.</p>
 <label>Klapi impulss (ms) <input id="valve" type="number" min="10" max="1000" value="20"></label>
 <label>UV kestus (ms) <input id="uv" type="number" min="10" max="1000" value="100"></label>
-<button id="save">Salvesta RAM-i</button><button id="test">Klapi näidisimpulss</button>
+<button id="save">Salvesta RAM-i</button><button id="lab3-valve-test">Klapi näidisimpulss</button>
 <pre id="state"></pre><p id="result" role="status"></p>
 <script>
 const field = id => document.getElementById(id);
@@ -107,7 +107,7 @@ async function status() {
   } catch { lastState = null; field('state').textContent = 'Ühendus puudub'; }
 }
 field('save').onclick = () => post('settings', {valve:field('valve').value, uv:field('uv').value});
-field('test').onclick = () => {
+field('lab3-valve-test').onclick = () => {
   if (lastState) post('valve', {boot_id:lastState.boot_id, operation_id:lastState.next_id});
 };
 status(); setInterval(status, 1000);
