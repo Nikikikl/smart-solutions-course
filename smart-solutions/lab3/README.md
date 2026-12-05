@@ -57,8 +57,10 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
   Androidis avanesid mobiilse andmeside ja VPN-iga privaatne HTTPS-leht
   ja mõlemad näidisvood. VPN-ita jaama leht ei avanenud. Olemasolev Lab 1
   operaatorileht ja Lab 2 kaameraallikad on ühendatud [privaatse HTTPS-iga](docs/wireguard/README.md#privaatse-stationi-https).
-  Järgmisena kontrolli päriskaameraid ja kinnita füüsilise juhtimise ohutus.
-  Kohustuslik 48 tunni seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
+  Mõlemad päriskaamerad annavad MacBookis kaadreid. Telefoni vaade ja
+  mõõtmised on [kaamerakatses](docs/measurements.md#mõlemad-kaamerad-vpn-i-kaudu).
+  Kinnita füüsilise juhtimise ohutus enne liikumist. Kohustuslik 48 tunni
+  seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
 
 ## Offline-ettevalmistus (29.11.2026)
 
@@ -641,6 +643,15 @@ taasesitus jagasid sama lüüsi. Testid kontrollisid tööde vastastikust
 tõrjumist ning lauakaamera värskuse kadumise järel lukustust. Päriskaameraid,
 Atomit ega MG400-t ei kasutatud. Füüsiline juhtimine jääb suletuks.
 [Jaama käivitus ja kaamerad](docs/wireguard/README.md#privaatse-stationi-https).
+
+**05.12.2026 — Verbatimi ja XIAO päriskaadrid MacBooki jaamas**
+
+Mõlemad kaamerad ühendati USB kaudu MacBookiga. Verbatimi
+kaamerakasutuseks anti macOS-is Terminalile luba. Kell 15:14 EET
+läbisid jaama kohalikus kontrollis mõlemad MJPEG-vood JPEG-dekodeerimise
+(Verbatim 1280 × 720, XIAO 800 × 600). Jaam käivitati senisel kaitstud
+HTTPS-aadressil. MG400-t ei liigutatud ja kaamerate püsivara ei muudetud.
+[Kaamerakatse](docs/measurements.md#mõlemad-kaamerad-vpn-i-kaudu).
 
 ### Väljundid ja tulemused
 

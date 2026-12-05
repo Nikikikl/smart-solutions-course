@@ -52,9 +52,30 @@ ribalaius = baitide arvu muut × 8 / sekundid / 1 000 000.
 JPEG payload'i loendur ei hõlma kogu VPN-i protokollikulu; kui mõõdetakse
 võrguliideselt, märgitakse see eraldi. Säilitada toorloendurid ja JPEG-seaded.
 
-Lab 2 füüsiliste lähteandmete kontrollitud failid ja võrreldavus: TODO.
-Mock-kaadrid, software-loendurite arendustest ja XIAO diagnostiline USB JPEG
-ei ole VPN-i ega kahe füüsilise kaamera mõõtmistulemused.
+### Lab 2 võrdlusandmed
+
+[Lähte-CSV](../../lab2/docs/camera_metrics.csv) sisaldab 14.–15.11.2026
+kohalikus võrgus ühe kliendiga mõõdetud tulemusi.
+
+| Kaamera ja resolutsioon | Viiteid | Keskmine / suurim viide (ms) | FPS | Mbit/s |
+|---|---:|---:|---:|---:|
+| Verbatim USB, 1280 × 720 | 12 | 306,1 / 371 | 9,95 | 8,75 |
+| XIAO USB, 800 × 600 | 8/10 | 615,1 / 1667 | 7,93 | 0,80 |
+
+Verbatimi viite sündmus oli monitori muutus. XIAO katses kasutati roboti
+liikumist ja kahes katses jäi muutus tuvastamata. Uues katses saab mõõta
+viidet nähtava märgiga, robotit liigutamata. Tulemuste kõrval tuleb
+näidata sündmust, alglahutust ja korraga vaadatud voogude arvu.
+
+### Jaama kohalik kaamerakontroll 05.12.2026
+
+Kell 15:14 EET andsid MacBooki USB-ga ühendatud Verbatim 49580 UHD 4K
+Webcam ja XIAO mõlemad järjestikuseid kaadreid. OpenCV/AVFoundation valis
+Verbatimi indeksiga 0 ning XIAO kasutas Lab 2 USB-jadaliidest. Jaama
+kohalik rakenduskontroll dekodeeris vaadete MJPEG-kaadrid. Tegelik
+väljundlahutus oli 1280 × 720 ja 800 × 600. Mõlemal allikal oli siht
+10 FPS. Väljastamise FPS-i, ribalaiust ja pildi viidet mõõdetakse
+telefoniga eraldi aknas. Selles kohalikus katses robotit ei liigutatud.
 
 ## Tunneli 48 tunni logi
 
