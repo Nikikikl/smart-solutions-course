@@ -253,7 +253,7 @@ kohalikku taastamist. Tagasipöördeks käivita senine jaam ilma
 
 ### Päris MG400 jaama kaudu
 
-Ekspordi Hub uuest CAD-i revisjonist [`c862795`](https://github.com/Dennel04/3d-printing-course/commit/c862795fe4b781157a72a8b20bef1a4fdf10c56b) samamoodi nagu
+Ekspordi Hub uuest CAD-i revisjonist [`e24f4f9`](https://github.com/Dennel04/3d-printing-course/commit/e24f4f91e4a5288490c52e0c8d22908c5fdd144d) samamoodi nagu
 simulatsiooni jaoks. Uusi Pythoni sõltuvusi ei ole. Enne käivitust:
 MG400 on ASUS-e LAN-is aadressiga `192.168.1.6`.
 mg400-base server, eraldi Hub ja DobotStudio ei tööta.
