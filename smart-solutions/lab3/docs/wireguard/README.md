@@ -1,8 +1,8 @@
 # Lab 3 WireGuardi dokumentatsiooniplaan
 
 Siin on Lab 3 WireGuardi plaan ja kontrollitud katsetulemused. ASUS-e ja
-dropleti esimene ühendus on töös. Jaama marsruut, telefon ja 48 tunni seire
-on ootel.
+dropleti tunnel ja dropleti diagnostiline tee MacBookini on kontrollitud.
+Telefoni ligipääs ja 48 tunni seire on ootel.
 
 ## Tunneli lõpp-punkti valik
 
@@ -16,8 +16,8 @@ kättesaadavusele tuleb eraldi põhjendada.
 
 | Peer | Endpoint või selle leidmise viis | Tunneli aadress | Minimaalsed AllowedIPs / marsruudid | Põhjendus ja tõend |
 |---|---|---|---|---|
-| Droplet | `narva2.roboarena.org:51820/udp` | `10.77.31.1/32` | Praegu ASUS-e `10.77.31.2/32` | `wg-lab3` on aktiivne. |
-| ASUS; vajadusel jaam | Algatab ühenduse dropletini | `10.77.31.2/32` | Praegu dropleti `10.77.31.1/32` | Käepigistus kinnitatud. LAN-i suunamine ja tagasitee on ootel. |
+| Droplet | `narva2.roboarena.org:51820/udp` | `10.77.31.1/32` | ASUS-e peer'il `10.77.31.2/32` ja ajutiselt jaama `192.168.1.20/32` | `wg-lab3` on aktiivne. |
+| ASUS; vajadusel jaam | Algatab ühenduse dropletini | `10.77.31.2/32` | Dropleti `10.77.31.1/32` | Käepigistus ning dropleti ICMP-tee ja tagasitee jaamani on kinnitatud. |
 | Telefon | Algatab ühenduse dropletini | `10.77.31.3/32` | Jaama /32 | Mobiilne katse TODO. |
 
 ## Ligipääs ja tulemüür
@@ -37,8 +37,8 @@ taaskäivitust vastasid nii kohaliku HTTP kui ka avaliku HTTPS-i
 `/health` päringud koodiga 200. Teenuse cgroup'is töötas loopback-ühendus ning sama hosti
 avalikule IP-le suunatud TCP-ühendus aegus. Sama kontrollühendus
 väljaspool cgroup'i õnnestus. Tulemüür lubab WireGuardi jaoks `51820/udp` liidesel
-`eth0`. IPv4 ja IPv6 edastus on väljas. Jaama jaoks lisareegleid veel
-ei ole. [Aadressiplaan](../network_plan.md).
+`eth0`. IPv4 ja IPv6 edastus on väljas. Jaamani on ajutiselt lubatud
+ainult [diagnostiline ICMP](#jaama-icmp-katse-05122026). [Aadressiplaan](../network_plan.md).
 
 ## ASUS-e ja dropleti ühenduse kontroll 04.12.2026
 
@@ -71,6 +71,27 @@ päringu ajal kümne sekundi vanusena. Loendurid näitasid saadetud ja
 vastuvõetud liiklust. `wg-quick@wg-lab3.service` oli aktiivne ja
 automaatkäivitusega. IPv4 ja IPv6 edastus olid väljas.
 Selle kontrolli ajal ASUS-t ega dropletit ei taaskäivitatud.
+
+## Jaama ICMP-katse 05.12.2026
+
+Dropletil lisati töötavale ASUS-e peer'ile jaama `192.168.1.20/32`.
+Sama aadressi marsruut valis `wg-lab3` ja lähteaadressi `10.77.31.1`.
+Eraldi nftables'i reegel lubas ainult juurkasutaja märgistatud ICMP
+Echo Requesti ja selle Echo Reply. MacBook vastas tunnelis oma
+LAN-aadressilt. IPv4 ja IPv6 edastus jäi välja.
+
+| Kontroll | Tulemus |
+|---|---|
+| Droplet → MacBook, kell 11:07:10 EET | 3 päringut ja 3 vastust liidesel `wg-lab3`. RTT min/keskmine/max 29,464 / 30,354 / 31,068 ms. |
+| Postkontori cgroup → MacBook | Sama diagnostika ei saanud vastust. `wg-lab3` jäädvustuses oli 0 päringut ja 0 vastust. |
+| Postkontori cgroup → loopback | Kohalik `/health` vastas HTTP 200. |
+| Postkontori cgroup → dropleti avalik IP | TCP-ühendus aegus. Kontrollühendus väljaspool cgroup'i õnnestus. |
+| Olemasolevad avalikud teenused | MacBookist õnnestus uus SSH-ühendus. Lab 2 avalik HTTPS-i `/health` vastas HTTP 200 ja TLS-i kontroll õnnestus. |
+
+Muudatused jäid tööolekusse. Püsiv WireGuardi konfiguratsioon jäi
+samaks. Varukoopia on dropletil juurkasutaja privaatses kataloogis.
+Tagasipöördel eemalda lisatud /32 marsruut ja diagnostikatabel ning
+taasta ASUS-e peer'i `AllowedIPs = 10.77.31.2/32`.
 
 ## Tulevased kontrollid
 
@@ -131,8 +152,9 @@ Tegelik rakendus ja mõlema variandi tõendid on ootel.
 Tehniline piir dropletil vajab eraldi teenuseidentiteeti ja hostis
 rakendatud väljundipoliitikat või eraldi võrguruumi. Üksnes avaliku
 rakenduse API keeld ega `AllowedIPs` ei piira kohaliku protsessi
-võrguteed. Loopback'i eraldus on teenuse cgroup'is kontrollitud. Jaama marsruudi
-lisamisel kontrolli teenuse identiteediga uuesti, et jaama tee jääb suletuks. Avaliku postkontori konfiguratsiooni
+võrguteed. [Cgroup'i kontroll](#jaama-icmp-katse-05122026) kinnitas
+loopback'i eralduse pärast diagnostilise jaamamarsruudi lisamist.
+Korda kontrolli, kui telefoni suunamine lubatakse. Avaliku postkontori konfiguratsiooni
 ei lisata jaama ega kaamerate proxy't. Jaam töötab dropletist eraldi.
 
 ## Privaatse Stationi HTTPS

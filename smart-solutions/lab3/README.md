@@ -53,7 +53,8 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
   [Jaama valik ja reservatsiooniplaan](docs/network_plan.md#macbook-jaamana-05122026).
   [Ruuteri seadistus](docs/network_plan.md#asus-e-seadistus-04122026) ·
   [WireGuardi kontrollid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
-- **Järgmised katsed.** Kinnita jaama VPN-tee, ligipääs ja ohutus.
+- **Järgmised katsed.** Dropleti ICMP-tee MacBookini on kinnitatud.
+  Kontrolli järgmisena telefoni VPN-ligipääsu ja ohutust.
   Tee seejärel füüsilised katsed. Kohustuslik 48 tunni seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
 
 ## Offline-ettevalmistus (29.11.2026)
@@ -602,6 +603,15 @@ Kasutaja kinnitas, et ASUS-e püsivara versioon muutus
 `3.0.0.6.102_39263` → `3.0.0.6.102_40338`. Uuenduse aeg ja põhjus
 on teadmata. Dropletilt kinnitati värske WireGuardi käepigistus ASUS-t
 taaskäivitamata. [WireGuardi järelkontroll](docs/wireguard/README.md#asus-e-püsivara-ja-wireguard-05122026).
+
+**05.12.2026 — WireGuardi diagnostiline marsruut MacBookini**
+
+Droplet saatis kell 11:07 EET liidesel `wg-lab3` jaamale kolm
+ICMP-päringut ja sai kolm vastust. Keskmine RTT oli 30,354 ms.
+Postkontori cgroup'ist ei jõudnud päring jaama tunnelisse. SSH,
+kohalik terviseotspunkt ja avalik Lab 2 HTTPS töötasid.
+IP-edastus jäi välja. Telefoni ligipääs ja 48 tunni seire on ootel.
+[Katse ja tagasipööre](docs/wireguard/README.md#jaama-icmp-katse-05122026).
 
 ### Väljundid ja tulemused
 
