@@ -671,6 +671,14 @@ võistlevat operaatorit, kaamerakadu ja aegunud seanssi.
 Füüsiline juhtimine jäi suletuks. Kaameramõõtmisi ei korratud.
 [Hubi käivitus](docs/wireguard/README.md#mg400-station-hub-simulatsioonis).
 
+**05.12.2026 — Hubi vastuvõtukatse Androidis**
+
+Kasutaja kinnitas, et MG400 Station Hub avanes Androidis mobiilse
+andmeside ja WireGuardiga. 3D-mudel kuvati ning Camera vahekaardil
+olid saadaval mõlemad päriskaamerad. Start/Stop stream töötas.
+Hub oli simulatsioonirežiimis. Kaadri viide jääb mõõta.
+FPS-i ja ribalaiust selles katses uuesti ei mõõdetud.
+
 ### Väljundid ja tulemused
 
 Tarkvaratulemused ja nende ulatus on [tõenditabelis](#tõendid-ja-tulemused).
