@@ -1,7 +1,6 @@
 # Lab 3 ruutimine ja NAT
 
-Kõik tabelid, aadressid, hüpped ja tulemused on **TODO**, kuni need on päris
-süsteemis ennustatud ja seejärel mõõdetud.
+Kinnitamata marsruudid ja mõõtmised on märgitud **TODO**.
 
 ## Jaama ruutimistabel
 
@@ -39,17 +38,32 @@ traceroute'i tulemust ega ekraanipilti selles etapis ei looda.
 
 ## NAT
 
-- Dropleti nähtud lähteaadress: TODO
-- Vaatluse kuupäev ja meetod: TODO
-- Miks see ei ole jaama kohalik aadress: TODO
-- Mitu aadressiteisendust teel täheldati: TODO
-- Dropleti logi järgi nähtud Atomi päringu lähteaadress ja logiviide: TODO
-- Avaliku lähteaadressi omanik / ülesvoolu võrgu allikas ja tõend: TODO
-- Teisenduskohad, mida tõendid kinnitavad, ning eraldi teadmata kohad: TODO
-- Miks vastus jõuab õigele seadmele tagasi: TODO
+05.12.2026 saatis Atom `atom-34b1bc453ab4` aadressilt `192.168.1.21`
+HTTPS POST-päringuid aadressile `narva2.roboarena.org/api/atom/poll`.
+Dropletis seoti Caddy edastatud `X-Forwarded-For` ja Atomi tunnus sama
+TCP-ühenduse järgi. Gunicorni logi ja postkontori heartbeat kinnitasid
+eduka pollingu.
 
-LAN/WAN piirid on [aadressiplaanis](network_plan.md). Mitme ruuteri olemasolu
-ei tõenda iseenesest NAT-ide arvu; kinnitamata teisendused jäävad TODO.
+| Caddy vaatlus (UTC) | Väline lähteaadress | Postkontori HTTP-vastus |
+|---|---|---|
+| `16:12:52.172` | `193.40.211.66` | `200` |
+| `16:12:57.172` | `193.40.211.66` | `200` |
+
+Sama Atomi viimane heartbeat mõõteaknas oli `16:12:57.173829` UTC ja
+seadistatud pollingintervall 5000 ms. Caddy suhtleb Gunicorniga
+loopback'i kaudu, mistõttu Gunicorni kliendiaadress oli `127.0.0.1`.
+Avaliku aadressi vahemik `193.40.211.64–193.40.211.95` on RIPE NCC
+registris Tartu Ülikooli võrk `UT-211-64`.
+[RIPE RDAP kirje](https://rdap.db.ripe.net/ip/193.40.211.66).
+
+ASUS-e haldusvaates oli WAN `172.26.0.66`, samuti privaatne aadress.
+Atomi kohalik ja dropleti nähtud lähteaadress kinnitavad vähemalt üht
+lähteaadressi teisendust. Topoloogia põhjal on eeldatavad kohad ASUS-e
+LAN–WAN piir ja labori võrgu väljumine internetti. Selle päringu
+aadressi ASUS-e WAN-liiklusest eraldi ei mõõdetud, seega jääb
+teisenduste täpne arv kinnitamata. NAT-i ühendusolek seob välise
+TCP-ühenduse Atomi sisemise aadressi ja pordiga ning võimaldab vastuse
+tagasi suunata. [LAN- ja WAN-aadressid](network_plan.md#atoms3r-asus-e-võrgus-05122026).
 
 ## Kandidaatmarsruudid ja kontroll
 

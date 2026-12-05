@@ -687,6 +687,14 @@ muutust telefonis kuvatud kaadriga. Mõlemast voost mõõdeti kolm
 muutust. Originaalvideod jäid privaatselt jaama.
 [Mõõtmistulemused](docs/measurements.md#pildi-viide-hubis-05122026).
 
+**05.12.2026 — Atom ASUS-e võrgus ja postkontori polling**
+
+Kasutaja kinnitas Atomi Wi-Fi ja postkontori seaded ning lisas ASUS-e
+DHCP-reservatsiooni. Codex laadis olemasoleva NORMAL-i, kinnitas
+USB logist aadressi `192.168.1.21` ja sidus eduka HTTPS-pollingu
+dropletis nähtud lähteaadressiga. MG400 oli välja lülitatud.
+[Aadressiplaan](docs/network_plan.md#atoms3r-asus-e-võrgus-05122026) · [NAT](docs/routing.md#nat).
+
 ### Väljundid ja tulemused
 
 Tarkvaratulemused ja nende ulatus on [tõenditabelis](#tõendid-ja-tulemused).

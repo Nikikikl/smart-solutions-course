@@ -49,7 +49,7 @@ kohapealset kinnitust. ASUS-e WAN saab aadressi ülesvoolu võrgust.
 | ASUS LAN | `192.168.1.1/24` | Ruuteri LAN. DHCP vahemik `192.168.1.20–192.168.1.199`. |
 | MG400 | `192.168.1.6/24` | Õppejõu lähteaadress, staatiline ja DHCP-vahemikust väljas. |
 | MacBook (jaam) | `192.168.1.20/24` | [DHCP-reservatsioon](#macbook-jaamana-05122026) andis MacBookile aadressi `192.168.1.20`. |
-| AtomS3R | `192.168.1.21/24` | Reserveeri kasutatava STA-liidese MAC-ile. BENCH-i isoleeritud AP ei kasuta seda aadressi. |
+| AtomS3R | `192.168.1.21/24` | [Kinnitatud DHCP-reservatsioon ja üür](#atoms3r-asus-e-võrgus-05122026). |
 | XIAO IP-kaamera, kui kasutame IP-varianti | `192.168.1.22/24` | Reserveeri STA MAC-ile pärast valikut. Lab 2 USB-jada variandil IP-aadressi vaja pole. |
 | Lauakaamera | USB jaama | IP-aadressi vaja pole. |
 | Droplet / ASUS / telefon | `10.77.31.1/32`, `10.77.31.2/32`, `10.77.31.3/32` | WireGuardi kandidaadid. Avalik endpoint võetakse kinnitatud teenuseandmetest. |
@@ -145,3 +145,12 @@ vajab eraldi katset.
 ASUS jääb peamiseks ruuteriks ja WireGuardi
 peer'iks. MG400 ühendatakse ASUS-e LAN-i ning AtomS3R selle Wi-Fi võrku.
 Privaatse jaama katse järgib [WireGuardi plaani](wireguard/README.md#privaatse-stationi-https).
+
+## AtomS3R ASUS-e võrgus 05.12.2026
+
+Kasutaja lisas ASUS-e DHCP-reservatsiooni `B4:3A:45:BC:B1:34` →
+`192.168.1.21`, hostinimega `AtomS3R` ja vaikimisi DNS-iga. NORMAL
+ühendus `NarvaLab_2.4G` võrku. Pärast taaskäivitust kinnitas USB logi
+STA DHCP-aadressi `192.168.1.21` ning MacBooki ARP-kirje sidus aadressi
+sama MAC-iga. Katse ajal oli ASUS-e WAN-aadress `172.26.0.66`.
+[Postkontori polling ja NAT](routing.md#nat).

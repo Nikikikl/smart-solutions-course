@@ -235,3 +235,21 @@ operatsiooni `4` sündmusi `dispense_start` ja `dispense_end` samas
 käivitusseansis. Seadistus oli 20 ms, sündmuste sisemised ajatemplid
 olid 162 136 ms ja 162 156 ms (vahe 20 ms). Füüsilist impulssi ei
 mõõdetud. UV katset ei korratud.
+
+### Üleminek NORMAL-režiimile 05.12.2026
+
+Sama AtomS3R-i jaoks koostati ja laaditi `atoms3r_normal`. Esptool
+kinnitas kirjutatud piirkondade räsid ja USB logi kinnitas Lab 2
+rakenduse käivituse. Enne laadimist kontrolliti, et postkontoris
+puudusid kehtivad ootel või väljastatud tööd. MG400 oli välja
+lülitatud ning klapp ja UV LED olid ühendamata.
+
+Lab 3 klapi ja UV näidispaneel ning `/lab3/state` kuuluvad praegu
+BENCH-i. NORMAL-is on Lab 2 seadeteleht ja postkontoriklient.
+Lab 3 juhtnuppude ühendamine NORMAL-i olemasoleva lehega koos
+riistvaraliste ohutuspiirangutega jääb eraldi ülesandeks.
+
+Pärast Wi-Fi ja HTTPS-i seadete kohalikku kinnitamist sai Atom ASUS-elt
+`192.168.1.21`. Postkontor vastas Atomi pollingule HTTP 200 ja registreeris
+sama seadme heartbeat'i. Katseks ei saadetud tööd ega käivitatud
+MG400-t. [Pollingu ja NAT-i mõõtmine](routing.md#nat).
