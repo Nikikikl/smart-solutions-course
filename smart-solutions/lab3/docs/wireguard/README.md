@@ -60,6 +60,18 @@ seade `Enable NAT` oli `OFF`. [Ruuteri seaded](../network_plan.md#asus-e-seadist
 Käepigistus ja keepalive-paketid kinnitavad WireGuardi ühendust. Jaama
 marsruuti, telefoni ligipääsu ja pikaajalist kättesaadavust selles katses ei mõõdetud.
 
+## ASUS-e püsivara ja WireGuard 05.12.2026
+
+Kasutaja nägi ASUS-e haldusliideses versiooni `3.0.0.6.102_40338`.
+04.12.2026 oli kinnitatud `3.0.0.6.102_39263`. Uuenduse täpne aeg
+ja põhjus on teadmata.
+
+Droplet näitas ASUS-e viimast käepigistust kell 10:54:32 EET,
+päringu ajal kümne sekundi vanusena. Loendurid näitasid saadetud ja
+vastuvõetud liiklust. `wg-quick@wg-lab3.service` oli aktiivne ja
+automaatkäivitusega. IPv4 ja IPv6 edastus olid väljas.
+Selle kontrolli ajal ASUS-t ega dropletit ei taaskäivitatud.
+
 ## Tulevased kontrollid
 
 | Kontroll | Meetod / ootus | Kuupäev, tulemus ja tõend |
@@ -124,6 +136,12 @@ lisamisel kontrolli teenuse identiteediga uuesti, et jaama tee jääb suletuks. 
 ei lisata jaama ega kaamerate proxy't. Jaam töötab dropletist eraldi.
 
 ## Privaatse Stationi HTTPS
+
+Jaamaks valiti [MacBook](../network_plan.md#macbook-jaamana-05122026).
+MacBook sai ASUS-e DHCP-lt aadressi `192.168.1.20`. Kasuta seda
+HTTPS-i sidumisaadressina. Telefoni aadressiks on kavandatud `10.77.31.3`. Esimene HTTPS-katse
+kasutab kaht näidisvoogu. Päriskaamerate hilisemaks ühendamiseks
+taaskasuta [Lab 2 kaameraallikaid](../../../lab2/docs/cameras.md).
 
 [Jaama rakendus](../../private_station.py) kuulab vaikimisi aadressil
 `127.0.0.1:5003`. VPN-i katserežiim vajab eraldi käivitust ja seob

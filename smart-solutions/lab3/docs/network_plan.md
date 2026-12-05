@@ -8,7 +8,7 @@ tegelikud väärtused päris seadmete ja kuupäevaga tõendite järgi.
 | Ruuteri LAN | Kohaliku võrgu lüüs | `192.168.1.1` | `/24` | — | Ruuteri LAN-i seade | [04.12.2026](#asus-e-seadistus-04122026) |
 | Ruuteri WAN | Ühendus labori ülemisse võrku | `172.26.0.69` | TODO | TODO | Ülesvoolu DHCP | [04.12.2026](#asus-e-seadistus-04122026) |
 | MG400 | Robot | TODO | TODO | TODO | TODO | TODO |
-| Station PC | Kohalik juhtimine ja kaamerad | `192.168.1.20` reserveeritud | `/24` plaanis | `192.168.1.1` plaanis | Etherneti DHCP-reservatsioon | [04.12.2026](#jaama-dhcp-reservatsioon-04122026), jaam ühendamata |
+| MacBook (jaam) | Kohalik juhtimine ja kaamerad | `192.168.1.20` saadud DHCP-ga | `/24` | `192.168.1.1` | Wi-Fi `NarvaLab_5G`, ASUS-e DHCP | [05.12.2026](#macbook-jaamana-05122026) |
 | AtomS3R | Kohalik liides ja postkontori polling | TODO | TODO | TODO | DHCP reservation: TODO | TODO |
 | XIAO ESP32S3 Sense | Tööriistakaamera | TODO | TODO | TODO | DHCP reservation: TODO | TODO |
 | Telefon | Eraldi VPN-peer | TODO | TODO | TODO | WireGuardi aadress: TODO | TODO |
@@ -29,7 +29,7 @@ kasutamist kontrollitav lähteinfo, mitte meeskonna lõpliku Lab 3 võrgu tõend
 - Eksporditud skeemipilt samas dokumendis: TODO
 - LAN, WAN, labori ülemine võrk ja NAT-piirid joonisel: TODO
 - Roboti IP säilitamine või muutmine ning põhjendus: TODO
-- DHCP-vahemik ja [jaama reservatsioon](#jaama-dhcp-reservatsioon-04122026) on kinnitatud.
+- DHCP-vahemik ja [MacBooki reservatsioon](#macbook-jaamana-05122026) on kinnitatud.
   Ülejäänud aadresside konfliktikontroll on TODO.
 - Administraatori parooli vahetus on kinnitatud [04.12.2026](#asus-e-seadistus-04122026).
 - Tulemüüri minimaalsed lubatud teed ja iga erandi põhjendus: TODO
@@ -48,7 +48,7 @@ kohapealset kinnitust. ASUS-e WAN saab aadressi ülesvoolu võrgust.
 |---|---|---|
 | ASUS LAN | `192.168.1.1/24` | Ruuteri LAN. DHCP vahemik `192.168.1.20–192.168.1.199`. |
 | MG400 | `192.168.1.6/24` | Õppejõu lähteaadress, staatiline ja DHCP-vahemikust väljas. |
-| Jaam | `192.168.1.20/24` | [DHCP-reservatsioon kinnitatud](#jaama-dhcp-reservatsioon-04122026), jaam veel ühendamata. |
+| MacBook (jaam) | `192.168.1.20/24` | [DHCP-reservatsioon](#macbook-jaamana-05122026) andis MacBookile aadressi `192.168.1.20`. |
 | AtomS3R | `192.168.1.21/24` | Reserveeri kasutatava STA-liidese MAC-ile. BENCH-i isoleeritud AP ei kasuta seda aadressi. |
 | XIAO IP-kaamera, kui kasutame IP-varianti | `192.168.1.22/24` | Reserveeri STA MAC-ile pärast valikut. Lab 2 USB-jada variandil IP-aadressi vaja pole. |
 | Lauakaamera | USB jaama | IP-aadressi vaja pole. |
@@ -89,3 +89,59 @@ ja kontrolliti haldusliideses visuaalselt. DHCP-vahemik
 `192.168.1.20–192.168.1.199` jäi samaks.
 
 Jaam ei olnud veel ühendatud. 48 tunni seiret ei käivitatud.
+
+## MacBook jaamana 05.12.2026
+
+Õppejõu Kaspar Kallase suulise täpsustuse järel valiti jaamaks MacBook.
+Varasem Windowsi plaan asendati. Enne otsust sai Denysi arvuti Intel
+I225 kaudu DHCP-aadressi `192.168.1.152` ja ping ASUS-eni õnnestus
+kadudeta. MacBooki ARP-tabelis oli selle aadressi MAC
+`8C:3B:4A:35:E3:85`. MacBookist ei saadud sellele aadressile kolme
+pingiga vastust ega loodud TCP-ühendust porti 22. Intel I210
+reservatsioon jäi sellel katsel kehtima.
+
+MacBook sai liidesel `en0` ASUS-e DHCP-lt aadressi
+`192.168.1.168/24`. DHCP-server ja vaikelüüs olid `192.168.1.1`.
+Aktiivne privaatne Wi-Fi MAC oli `1A:D0:6A:3D:44:73`.
+
+### Reservatsiooni üleviimise plaan
+
+1. Vali jaama jaoks üks labori SSID. Veendu macOS-i selle võrgu
+   seadetes, et `Private Wi-Fi Address` on `Fixed`. Kui seadet muudad,
+   kontrolli pärast taasühendumist tegelik MAC MacBookist ja ASUS-e kliendiloendist.
+2. Vaata ASUS-e DHCP-üüride loendist, et `192.168.1.20` pole aktiivselt
+   teise seadme käes. Asenda ainult Intel I210 vana reservatsioon
+   sama IP-ga MacBooki tegelikule Wi-Fi MAC-ile. Jäta DNS vaikeseadesse
+   ja DHCP-vahemik samaks.
+3. Uuenda MacBookis DHCP-üüri. Kinnita `192.168.1.20/24`, vaikelüüs
+   `192.168.1.1` ning sama MAC ja IP ASUS-e loendis. Tõrke korral
+   taasta Intel I210 reservatsioon ja uuenda MacBooki DHCP-üüri.
+
+### Salvestatud reservatsioon
+
+Kasutaja kinnitas ASUS-es järgmised sätted. Intel I210 vana
+reservatsioon eemaldati.
+
+| Väli | Väärtus |
+|---|---|
+| SSID | `NarvaLab_5G` |
+| Private Wi-Fi Address | `Fixed` |
+| MAC | `1A:D0:6A:3D:44:73` |
+| IP | `192.168.1.20` |
+| Host Name | `Station` |
+| DNS | `Default` |
+
+Järelkontrolli alguses oli MacBook 2,4 GHz võrgus ja ASUS-e DHCP andis
+aadressi `192.168.1.108/24`. Vaikelüüs ja DNS olid `192.168.1.1`.
+ASUS vastas pingile ning avalik HTTPS ja Lab 2 `/health` vastasid HTTP 200.
+Pärast ühendamist võrku `NarvaLab_5G` (kanal 104, 5 GHz) kinnitati
+sama Wi-Fi MAC ja DHCP-aadress `192.168.1.20/24`. ASUS oli DHCP-server,
+vaikelüüs ja DHCP-ga saadud DNS (`192.168.1.1`). Ruuter vastas pingile.
+Avalik HTTPS ja Lab 2 `/health` vastasid HTTP 200 ning TLS-i kontroll
+õnnestus. Marsruudivalik aadressidele `10.77.31.1` ja `10.77.31.3`
+näitas lüüsi `192.168.1.1` ja liidest `en0`. VPN-i läbiv tee jaamani
+vajab eraldi katset.
+
+ASUS jääb peamiseks ruuteriks ja WireGuardi
+peer'iks. MG400 ühendatakse ASUS-e LAN-i ning AtomS3R selle Wi-Fi võrku.
+Privaatse jaama katse järgib [WireGuardi plaani](wireguard/README.md#privaatse-stationi-https).

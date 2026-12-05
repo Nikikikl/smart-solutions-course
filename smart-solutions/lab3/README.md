@@ -4,7 +4,7 @@
 
 **Välja antud:** 28.10.26 | **Tellimise kuupäev:** 06.11.2026 | **Esimene kaitsmine:** 19.11.2026, veebis
 
-[Ametlik ülesanne](assignment-EST.md) · [Praegune seis](#praegune-seis-04122026) ·
+[Ametlik ülesanne](assignment-EST.md) · [Praegune seis](#praegune-seis-05122026) ·
 [Tõendid](#tõendid-ja-tulemused) · [Arhitektuur](#süsteemi-arhitektuur) ·
 [Tööplaan](#tööplaan) · [Kiirstart](#kiirstart-ilma-riistvarata) ·
 [Kaitsmine](#kaitsmise-juhend) · [Kontrollnimekiri](#kontrollnimekiri) ·
@@ -23,14 +23,14 @@ klapi ja UV LED-i seaded ning kohalikud testinupud.
 | Labori ruuter | Ühendab seadmed kohalikku võrku, jagab aadresse ja valib tee teistesse võrkudesse. Tulemüür piirab ühendusi. |
 | Droplet | Internetis kättesaadav virtuaalserver, kuhu Lab 2-s paigaldati HTTPS-postkontor. Lab 3 plaanis vahendab droplet eraldi WireGuardi ühendusi. |
 | WireGuard ja telefon | WireGuard loob krüpteeritud tunneli seadmete vahel. Telefon liitub oma võtmega ja kasutab katsel mobiilset andmesidet, et proovida jaama lehte väljastpoolt laborivõrku. |
-| Jaam ja MG400 | Jaam on laboriarvuti, kus jookseb roboti juhtimistarkvara ja kuvatakse kaamerapilti. MG400 on robot, mis täidab jaamast saadetud liikumiskäske. |
+| Jaam ja MG400 | Jaamaks on MacBook, kus jookseb jaama tarkvara ja kuvatakse kaamerapilti. MG400 on robot, mis täidab jaamast saadetud liikumiskäske. |
 | AtomS3R | Ekraaniga mikrokontroller, mis küsib postkontorilt lubatud töid. Klapi ja UV juhtimine on kavandatud Atomi olemasolevale lehele. |
 | Kaamerad | USB-lauakaamera peab näitama kogu tööala. XIAO tööriistakaamera on mõeldud otsiku lähivaateks. Mõlemat pilti kuvab plaani järgi jaam. |
 
 Avalik HTTPS-postkontor on tööde tellimiseks. Privaatne VPN on
 kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
 
-## Praegune seis (04.12.2026)
+## Praegune seis (05.12.2026)
 
 - **Tarkvara.** Olemas on WireGuardi logija ja võrguühenduseta analüüs,
   klapi ja UV olekumudel ning alarmisündmuste puhver. Testid kasutavad
@@ -47,12 +47,14 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
   inventuurimall, ohutuskokkuleppe mustand ning mõõtemetoodika on olemas.
   Neljas mõõte-CSV-s on ainult päised. [Tööplaan](#tööplaan).
 - **Lab 3 võrk.** ASUS on seadistatud ja tunnel dropletini taastub pärast
-  ruuteri taaskäivitust. Jaama aadress on reserveeritud. Jaam on ühendamata.
+  ruuteri taaskäivitust. Jaamaks valitud MacBook sai võrgus
+  `NarvaLab_5G` reserveeritud DHCP-aadressi
+  `192.168.1.20/24`. ASUS ja avalik HTTPS olid kättesaadavad.
+  [Jaama valik ja reservatsiooniplaan](docs/network_plan.md#macbook-jaamana-05122026).
   [Ruuteri seadistus](docs/network_plan.md#asus-e-seadistus-04122026) ·
   [WireGuardi kontrollid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
-- **Järgmised katsed.** Ühenda jaam ja kontrolli marsruute, ligipääsu ning
-  ohutust. Tee seejärel füüsilised katsed. Kohustuslik 48 tunni seire
-  käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
+- **Järgmised katsed.** Kinnita jaama VPN-tee, ligipääs ja ohutus.
+  Tee seejärel füüsilised katsed. Kohustuslik 48 tunni seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
 
 ## Offline-ettevalmistus (29.11.2026)
 
@@ -144,17 +146,18 @@ Kasutaja --HTTPS--> avalik postkontor <--väljaminev polling-- Atom
 ### Privaatne WireGuardi tee (plaan)
 
 Telefon ja ruuter algatavad kumbki dropleti poole oma WireGuardi ühenduse.
-Telefon avab plaani järgi jaama lehe. Jaam jääb kaamerate ja MG400
-kohalikuks ühenduspunktiks.
+Telefon avab plaani järgi MacBooki privaatse HTTPS-lehe. MG400 on
+kavandatud ASUS-e LAN-porti ja AtomS3R ASUS-e Wi-Fi võrku. MacBook
+kasutab olemasolevaid kaameraallikaid.
 
 ```text
-Telefon --WireGuard--> droplet <--WireGuard-- labori ruuter
+Telefon --WireGuard--> droplet <--WireGuard-- ASUS
                                               |
-                                              +-- jaam --> MG400
-                                              |     ^
-                                              |     +-- USB lauakaamera
-                                              |     +-- kohalik HTTP XIAO kaamera
-                                              +-- AtomS3R
+                                              +-- LAN: MG400
+                                              +-- Wi-Fi: AtomS3R
+                                              +-- Wi-Fi: MacBook (jaam)
+                                                           +-- USB lauakaamera
+                                                           +-- XIAO (kohalik HTTP või USB)
 ```
 
 Tegelik aadressiplaan ja lubatud teed on TODO. Kui ruuter WireGuardi ei
@@ -230,8 +233,8 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
 
 - **Eeldus ja alus (punktid 2–5).** Vajalikud on kinnitatud aadressiplaan
   ja ruuteri ligipääs. Jaama ning ruuteri tabelite jaoks on väljad olemas.
-- **Järgmine töö.** Ühenda jaam ASUS-e LAN-i ning kinnita jaamas
-  reserveeritud IP-aadress ja vaikelüüs. Seadista ülejäänud püsivad
+- **Järgmine töö.** MacBooki Wi-Fi ühendus, DHCP-aadress ja vaikelüüs
+  on kinnitatud. Seadista ülejäänud püsivad
   aadressid kinnitatud plaani järgi. Kontrolli Lab 1 ja 2 töövooge uues
   võrgus ohutuskokkuleppe järgi. Ennusta jaama teed robotini, dropletini
   ja internetti ning võrdle ennustusi vaatlustega. Selgita, millist
@@ -266,9 +269,10 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
 - **Eeldus ja alus (punktid 3, 7, 11, 14).** Lab 2-s on jaama leht ja
   kaameratestid näidisvoogudega. Vaja on kaitstud jaamavaadet, kogu
   tööala näitavat kaamerat ja meeskonna ohutuskokkulepet.
-- **Järgmine töö.** Kinnita kohapeal mõlema kaamera pilt ning vaateväljad.
-  Kontrolli jaama lehte telefonis mobiilse andmesidega, Wi-Fi välja
-  lülitatud. Enne kaugliikumist rakenda ja kontrolli katkestuskäitumist
+- **Järgmine töö.** Kontrolli MacBookil olemasoleva jaama HTTPS-režiimi
+  telefonist mobiilse andmesidega, Wi-Fi välja lülitatud. Esimene
+  kontroll kasutab näidisvooge. Seejärel kontrolli kohapeal mõlema
+  päriskaamera pilti ja vaatevälja Lab 2 allikatega. Enne kaugliikumist rakenda ja kontrolli katkestuskäitumist
   kohapeal. Süsteem peab ühenduse kadumisel jõudma kokkulepitud
   ohutusse olekusse. Kaugjuhtimine eeldab isiklikku volitust
   ja kohaliku vastutaja luba. Liikumiskatsel peab vastutaja nägema kogu
@@ -323,9 +327,10 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
   täpsustuse järgi toimub kohustuslik seire Lab 3 lõpus, pärast
   seadistuse lõpetamist ja füüsilisi katseid. Käivita seire kodust
   kaugühenduse kaudu. Mõõtmised teeb droplet.
-- **Järjekord.** Ühenda jaam ning kinnita VPN-i marsruut ja tagasitee.
+- **Järjekord.** Kinnita jaama VPN-i marsruut ja tagasitee.
   Lõpeta ligipääsu-, ohutus- ja füüsilised katsed, sealhulgas Atomi
-  klapi ja UV katsed. Kinnita seiresiht ja ICMP-vastus ning käivita
+  klapi ja UV katsed. Vali eraldi pidevalt kättesaadav seiresiht,
+  kinnita selle ICMP-vastus läbi VPN-i ning käivita
   olemasolev logija. Droplet saadab iga 10 sekundi järel ühe pingi
   läbi tunneli 48 tunni jooksul.
 - **Tõend ja failid.** Säilita 48 tunni CSV, arvuta katkestuste arv,
@@ -574,6 +579,29 @@ ja Wi-Fi kaudu. [Kinnitatud ruuteri seaded](docs/network_plan.md#asus-e-seadistu
 Õppejõud Kaspar Kallas täpsustas suuliselt 04.12.2026, et kohustuslik
 48 tunni seire tehakse Lab 3 lõpus kodust, pärast seadistuse lõpetamist
 ja füüsilisi katseid. [Uuendatud tööjärjekord](#g-48-tunni-lõppseire).
+
+**05.12.2026 — jaamaks valiti MacBook**
+
+Õppejõud Kaspar Kallas täpsustas, et jaam võib olla kasutaja MacBook
+ja Denysi Windowsi-arvuti kasutamine on vabatahtlik. Valisime
+jaamaks MacBooki. Windowsi OpenSSH ja tulemüüri seadistamine jäeti
+tööplaanist välja. Intel I210 reservatsioon ja Intel I225 katse on
+[aadressiplaanis](docs/network_plan.md#macbook-jaamana-05122026).
+
+**05.12.2026 — MacBooki DHCP-reservatsioon ja ASUS-e püsivara**
+
+Kasutaja kinnitas MacBooki reservatsiooni salvestamise ja Intel I210
+vana kirje eemaldamise. MacBook oli järelkontrolli alguses 2,4 GHz võrgus.
+Pärast ühendamist võrku `NarvaLab_5G` sai MacBook ASUS-e DHCP-lt
+`192.168.1.20/24`. ASUS vastas pingile ning avalik HTTPS ja Lab 2
+`/health` vastasid HTTP 200. VPN-i aadresside kohalik tagasitee
+läheb ASUS-e kaudu.
+[Reservatsiooni andmed](docs/network_plan.md#macbook-jaamana-05122026).
+
+Kasutaja kinnitas, et ASUS-e püsivara versioon muutus
+`3.0.0.6.102_39263` → `3.0.0.6.102_40338`. Uuenduse aeg ja põhjus
+on teadmata. Dropletilt kinnitati värske WireGuardi käepigistus ASUS-t
+taaskäivitamata. [WireGuardi järelkontroll](docs/wireguard/README.md#asus-e-püsivara-ja-wireguard-05122026).
 
 ### Väljundid ja tulemused
 
