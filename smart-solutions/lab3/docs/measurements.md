@@ -110,9 +110,31 @@ jäi Verbatimi FPS lähedaseks (9,95 → 9,59), kuid JPEG-voo andmemaht vähenes
 XIAO töötas seekord 5 FPS sihiga ja kahe samaaegse voo korral.
 JPEG-sisu ja kliente arvestatakse enne erinevuse omistamist VPN-ile.
 
-Pildisündmuse ja Androidi ekraanil nähtava muutuse vahe on TODO.
-Selle mõõtmiseks tuleb salvestada samaaegselt füüsiline sündmus ja telefoni
-ekraan. Võrgu edasi-tagasi aega ega USB vastuseaega video viiteks ei loeta.
+### Pildi viide Hubis 05.12.2026
+
+MacBooki sisseehitatud FaceTime HD salvestas korraga füüsilise paberi ja
+Androidi ekraani. Mõlemad videod on 1280 × 720, 1324 kaadrit, umbes
+30 kaadrit sekundis. Viide on sama paberimuutuse esimese nähtava kaadri
+ja Androidi ekraanil tuvastatud muutuse PTS-ide vahe. Kaadrisamm on
+tavaliselt 33 ms. Paberi serva, vaatenurga ja peegelduste tõttu on
+tulemused ligikaudsed. MG400 oli paigal.
+
+| Kaamera | Proovid (ms) | Keskmine (ms) | Mediaan (ms) | Suurim (ms) |
+|---|---:|---:|---:|---:|
+| Verbatim | 367, 333, 500 | 400 | 367 | 500 |
+| XIAO | 2732, 400, 566 | 1233 | 566 | 2732 |
+
+XIAO esimese katse ajal jäi pilt pärast paberi eemaldamist kauem
+muutumatuks. Tulemus jäi arvestusse. Selle pausi põhjus pole kinnitatud.
+[CSV](../data/camera_vpn_metrics.csv) sisaldab kaadrinumbreid ja ajatemplipaare.
+Varasemate FPS-i ja ribalaiuse akende andmed jäid samaks. Lab 2
+kohalikud võrdlusviited olid keskmiselt 306 ms (Verbatim) ja 615 ms
+(XIAO). Erinevad sündmused ja väike proovide arv piiravad võrdlust.
+
+Originaalvideod jäid jaama privaatsesse tõendikausta. SHA-256:
+
+- `table.mov`: `ef96d51f19bbb736df61a94d90a701bbf731e7cff784dc4faf6fc4478c3a0288`
+- `tool.mov`: `aebc177b95742bf38abb46e5c47d0c6025e738206dbbb31b9ab3e0d00bf90d28`
 
 ## Tunneli 48 tunni logi
 

@@ -679,6 +679,14 @@ olid saadaval mõlemad päriskaamerad. Start/Stop stream töötas.
 Hub oli simulatsioonirežiimis. Kaadri viide jääb mõõta.
 FPS-i ja ribalaiust selles katses uuesti ei mõõdetud.
 
+**05.12.2026 — Pildi viide Hubis**
+
+Kasutaja asetas Androidi ja liigutas proovipaberit. Codex salvestas
+sündmused MacBooki sisseehitatud FaceTime HD-ga ning võrdles füüsilist
+muutust telefonis kuvatud kaadriga. Mõlemast voost mõõdeti kolm
+muutust. Originaalvideod jäid privaatselt jaama.
+[Mõõtmistulemused](docs/measurements.md#pildi-viide-hubis-05122026).
+
 ### Väljundid ja tulemused
 
 Tarkvaratulemused ja nende ulatus on [tõenditabelis](#tõendid-ja-tulemused).
