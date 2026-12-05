@@ -133,3 +133,4 @@ TODO — kinnitada kohapeal, mitte oletada tarkvaralist tuvastust.
 | Nikita | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
 | Denys | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
 | Raimo | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
+| Maksim | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
