@@ -1,13 +1,15 @@
 """Expose the existing CAD Hub through the Station's authenticated listener."""
 
+import csv
 import importlib.util
 import json
 import secrets
 import socket
 import sys
+import time
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
-from threading import Thread
+from threading import Lock, Thread
 from types import SimpleNamespace
 from urllib.parse import quote
 
@@ -30,6 +32,12 @@ WRITE = {
     "/api/transfer", "/api/cycle/above", "/api/cycle/teach", "/api/jog",
     "/api/speed", "/api/pump", "/api/cycle/run", "/api/probe", "/api/refit",
 }
+# Real MG400 (Lab 3): only a small, bounded set may be sent remotely. Enable, speed, pump,
+# sequences and error clearing stay with the person in the room.
+REAL_WRITE = {"/hub/arm", "/hub/heartbeat", "/hub/stop", "/api/stop",
+              "/hub/jog", "/hub/jog_hold", "/hub/disable"}
+REAL_SPEED = 20                  # Lab 1 rule: first run of a new sequence at 20 %
+OTHER_MG400_PORTS = (8000, 8020)  # mg400-base server, standalone Hub: a second command source
 LEASE_SECONDS = 10
 JSON_LIMIT = 64 * 1024
 
@@ -58,7 +66,7 @@ class StationCamera:
 class EmbeddedHub:
     """Run the original HTTP handler over a private socket pair, without a listener."""
 
-    def __init__(self, root, tool_camera):
+    def __init__(self, root, tool_camera, z_floor=None):
         root = Path(root).resolve()
         source = root / "hub/hub.py"
         layout = root / "lab2/slot-picker/layout.json"
@@ -74,8 +82,42 @@ class EmbeddedHub:
         spec = importlib.util.spec_from_file_location("_station_cad_hub", source)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.handler, _ = module.build(root / "lab2", 8020,
-                                       station_camera=StationCamera(tool_camera))
+        real = confirm = None
+        self._proof = None
+        self.jog_ttl = None
+        if z_floor is not None:
+            from mg400.driver import JOG_TTL, DobotMG400
+            from real_robot import RealRobot
+
+            self.jog_ttl = JOG_TTL
+            real = RealRobot(z_floor=z_floor, speed_ratio=REAL_SPEED, driver_factory=DobotMG400)
+            confirm = self._confirm
+        self.handler, self.robots = module.build(root / "lab2", 8020, real=real, confirm_real=confirm,
+                                                 station_camera=StationCamera(tool_camera))
+
+    def _confirm(self, proof):
+        expected, self._proof = self._proof, None
+        return expected is not None and proof == expected
+
+    def real_mode(self):
+        return self.robots.mode == "real"
+
+    def approve_real(self):
+        """Station terminal only: connect to the MG400, enable it at REAL_SPEED and switch to Real."""
+        if self.robots.real is None:
+            raise OwnershipDenied("real_mg400_not_configured")
+        for port in OTHER_MG400_PORTS:
+            with socket.socket() as probe:
+                probe.settimeout(0.2)
+                if probe.connect_ex(("127.0.0.1", port)) == 0:
+                    raise OwnershipDenied(f"other_mg400_program_on_port_{port}")
+        with self.robots.lock:
+            self._proof = secrets.token_hex(16)
+            self.robots.select_mode("real", self._proof)
+            reply = self.robots.real.call("/enable", {})
+            if not reply.get("ok"):
+                self.robots.select_mode("sim")
+                raise OwnershipDenied(f"mg400_enable_failed: {reply.get('error')}")
 
     def stop(self):
         self.handler.stop_simulation()
@@ -101,9 +143,48 @@ class EmbeddedHub:
             connection.close()
 
 
-def attach_hub(app, root, simulation, cameras):
-    hub = EmbeddedHub(root, cameras["tool"])
+class LatencyLog:
+    """One CSV row per new Real hold press: arrival at the Station -> first movement.
+
+    Both times are this computer's wall clock. The first movement comes from Lab 2
+    src.motion_watch, which must run alongside and append to motion_csv.
+    """
+
+    def __init__(self, out, motion_csv, connection):
+        from src.latency_series import first_movement_after
+
+        self.find, self.out, self.motion_csv, self.connection = (
+            first_movement_after, Path(out), Path(motion_csv), connection)
+        with self.out.open(encoding="utf-8", newline="") as handle:
+            self.fields = next(csv.reader(handle))
+        self.lock = Lock()
+
+    def press(self, axis, sign):
+        Thread(target=self._pair, args=(time.time() * 1000, f"{axis}{'+' if sign > 0 else '-'}"),
+               daemon=True).start()
+
+    def _pair(self, pressed_ms, jog):
+        hit, deadline = None, time.monotonic() + 3
+        while hit is None and time.monotonic() < deadline:
+            time.sleep(0.1)
+            hit = self.find(self.motion_csv, pressed_ms)
+        notes = f"{jog}; vajutuse saabumine jaama -> motion_watch esimene liikumine"
+        with self.lock, self.out.open("r+", encoding="utf-8", newline="") as handle:
+            trial = sum(1 for line in handle if line.strip())
+            csv.DictWriter(handle, self.fields, extrasaction="ignore", lineterminator="\n").writerow({
+                "trial": trial, "button_ts": round(pressed_ms),
+                "robot_motion_ts": "" if hit is None else round(hit[1]),
+                "latency_ms": "" if hit is None else round(hit[1] - pressed_ms),
+                "connection": self.connection,
+                "notes": notes if hit else notes + "; liikumist 3 s jooksul ei tuvastatud",
+            })
+
+
+def attach_hub(app, root, simulation, cameras, z_floor=None, latency=None):
+    hub = EmbeddedHub(root, cameras["tool"], z_floor)
     simulation.hub_stop = hub.stop
+    simulation.hub_real = hub.real_mode
+    simulation.hub_approve = hub.approve_real
 
     def send(method, path, data=None):
         try:
@@ -144,6 +225,9 @@ def attach_hub(app, root, simulation, cameras):
             abort(400)
         with simulation.lock:
             simulation.status()
+            real = hub.real_mode()
+            if real and path not in REAL_WRITE:
+                abort(403)
             if path == "/hub/arm" and data == {"armed": True} and type(data["armed"]) is bool:
                 if not owns():
                     simulation._require_camera()
@@ -164,7 +248,22 @@ def attach_hub(app, root, simulation, cameras):
                 hub.stop()
                 simulation._finish(simulation.grant, step="hub-simulation")
                 return jsonify(ok=True, armed=False)
+            press = None
+            if real and path == "/hub/jog_hold":
+                # Each renewal must arrive within the driver's dead-man time; a later one
+                # is a lost connection (UNCERTAIN, local recovery), never a silent resume.
+                sign = data.get("dir")
+                if type(sign) is not int or sign not in (-1, 0, 1):
+                    abort(400)
+                if sign and simulation.hold_until is None:
+                    press = (data.get("axis"), sign)
+                simulation.hold_until = simulation.clock() + hub.jog_ttl if sign else None
             result = send("POST", path, data)
+            ok = isinstance(result, Response) and result.status_code == 200
+            if press and not ok:
+                simulation.hold_until = None
+            if press and ok and latency is not None:
+                latency.press(*press)
             if not isinstance(result, Response) or (
                     result.status_code >= 400 and path == "/hub/arm"):
                 simulation.model.report_incident(simulation.grant, Incident.COMMAND_FAILED)

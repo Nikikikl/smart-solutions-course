@@ -7,7 +7,7 @@ tegelikud väärtused päris seadmete ja kuupäevaga tõendite järgi.
 |---|---|---|---|---|---|---|
 | Ruuteri LAN | Kohaliku võrgu lüüs | `192.168.1.1` | `/24` | — | Ruuteri LAN-i seade | [04.12.2026](#asus-e-seadistus-04122026) |
 | Ruuteri WAN | Ühendus labori ülemisse võrku | `172.26.0.69` | TODO | TODO | Ülesvoolu DHCP | [04.12.2026](#asus-e-seadistus-04122026) |
-| MG400 | Robot | TODO | TODO | TODO | TODO | TODO |
+| MG400 | Robot | `192.168.1.6` | `/24` | — | Staatiline roboti seadistus, DHCP vahemikust väljas | [05.12.2026](#mg400-asus-e-lan-is) otseühendusel; ASUS-e LAN: TODO |
 | MacBook (jaam) | Kohalik juhtimine ja kaamerad | `192.168.1.20` saadud DHCP-ga | `/24` | `192.168.1.1` | Wi-Fi `NarvaLab_5G`, ASUS-e DHCP | [05.12.2026](#macbook-jaamana-05122026) |
 | AtomS3R | Kohalik liides ja postkontori polling | TODO | TODO | TODO | DHCP reservation: TODO | TODO |
 | XIAO ESP32S3 Sense | Tööriistakaamera | TODO | TODO | TODO | DHCP reservation: TODO | TODO |
@@ -145,6 +145,16 @@ vajab eraldi katset.
 ASUS jääb peamiseks ruuteriks ja WireGuardi
 peer'iks. MG400 ühendatakse ASUS-e LAN-i ning AtomS3R selle Wi-Fi võrku.
 Privaatse jaama katse järgib [WireGuardi plaani](wireguard/README.md#privaatse-stationi-https).
+
+## MG400 ASUS-e LAN-is
+
+Valisime roboti aadressi säilitamise. 05.12.2026 vastas MG400
+otseühendusel aadressil `192.168.1.6`, MAC `00:0e:c6:93:f5:5f`.
+Aadress on ASUS-e DHCP vahemikust (`.20–.199`) väljas, seega robotis
+ega ruuteris midagi ei muudeta. Enne kaabli ümberpanekut peab
+MacBookist `ping 192.168.1.6` vastuseta jääma. Pärast ühendamist ASUS-e
+LAN-porti kontrollitakse MacBookist pingi, ARP-is sama MAC-i ja
+TCP-porti 29999. Tulemus: TODO.
 
 ## AtomS3R ASUS-e võrgus 05.12.2026
 

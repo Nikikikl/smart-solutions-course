@@ -29,6 +29,19 @@ Võrrelda sama uut ohutult kontrollitud jada ja samu tingimusi; märkida
 maksimum ning võrreldavus Lab 2 juhtimislatentsusega: TODO.
 Ebaõnnestunud katse säilitatakse põhjusega; puuduvat viidet ei märgita nulliks.
 
+### Meetod 05.12.2026
+
+Iga vajutus on üks lühike hoitav X-liigutus jaama Hubi lehel.
+`button_ts` on hetk, mil uue hoidmise esimene `/hub/jog_hold` jõuab
+jaama. `robot_motion_ts` tuleb Lab 2 [motion_watch](../../lab2/src/motion_watch.py)
+logist: esimene liikumine tagasisidepordis 30004, lävi 0,05°, umbes
+8 ms sammuga. Mõlemad ajad on MacBooki kellast. Jaam kirjutab rea
+ise, kui käivitada see argumendiga `--latency-out`. Telefoni ja jaama
+vaheline osa ei ole selles arvus. VPN-seeria ajal mõõdetakse MacBookist
+telefoni pingi RTT ning selle pool märgitakse veergu `connection`.
+Kohalikus seerias on telefon ASUS-e Wi-Fi-s, VPN on väljas ja jaama
+`--vpn-peer` on telefoni LAN-aadress. Käivitus: [jaama juhend](wireguard/README.md#päris-mg400-jaama-kaudu).
+
 ## Mõlemad kaamerad VPN-i kaudu
 
 [Kaamerate CSV](../data/camera_vpn_metrics.csv) eristab üldvaadet ja
@@ -193,5 +206,10 @@ sünteetiliseks ja ametlikesse mõõtesarjadesse ei kuulu.
 
 Kolme füüsilise katse väljad ning eeltingimused on
 [ohutuskokkuleppes](safety.md#vpn-i-kadumine-liikumisel).
+Katse: telefon mobiilse andmesidega ja VPN-iga hoiab X-liigutust,
+teine inimene lülitab telefonis VPN-i välja. Oodatud: käsi seisab
+0,35 s pärast viimast uuendust, jaama olek on `UNCERTAIN`
+(`connection_lost`). VPN-i taastamisel ei liigu robot enne `recover`
+ja `real` käske. Tõend: lauakaamera video ja jaama terminali väljund.
 Enne kaugliikumist tuleb ohutu käitumine teostada ja lokaalselt kinnitada.
 Katsete tulemused ja taastamine: TODO.

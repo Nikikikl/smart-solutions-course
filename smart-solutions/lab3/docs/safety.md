@@ -46,11 +46,29 @@ Enne esimest päris kaugliikumist tuleb ohutu käitumine kavandada, teostada
 ning kontrollida kohaliku vastutaja ja füüsilise hädastopiga. Ühenduse
 taastumine ei anna automaatselt luba liikumist jätkata.
 
-- Kaotuse tuvastamise mehhanism ja ajapiir: TODO — põhjendada ja kontrollida
-- Oodatud roboti, pumba, klapi ja UV olek: TODO
-- Rakendus ja lokaalse kontrolli tõendid enne kaugliikumist: TODO
-- Kaugelt puuduv Stop ning kohaliku vastutaja tegevus: TODO
-- Taastamise kontroll ja uue kohaliku loa kord: TODO
+- Kaotuse tuvastamise mehhanism ja ajapiir: robot liigub kaugelt ainult
+  hoitava nupuga. Leht uuendab `/hub/jog_hold` käsku iga 100 ms järel.
+  Jaama MG400 draiver pidurdab käe, kui uuendus ei jõua 0,35 s jooksul
+  (`JOG_TTL`). See töötab jaamas ega sõltu telefonist ega tunnelist.
+  Sama tähtaja ületamisel märgib jaam olekuks `UNCERTAIN` põhjusega
+  `connection_lost`; valvur kontrollib seda iga 0,25 s järel. Hiljem
+  saabunud uuendus ei käivita liikumist uuesti. Ühe sammu käsk teeb
+  piiratud sammu ja jääb seisma. Südamelöögi aegumine (10 s) ja
+  lauakaamera kadu viivad samuti olekusse `UNCERTAIN`.
+- Oodatud roboti, pumba, klapi ja UV olek: käsi seisab. Jaam saadab
+  `/stop`, sulgeb MG400 TCP-ühenduse ja läheb tagasi simulatsiooni.
+  Real-režiimis ei luba jaam kaugelt pumba, kiiruse, lubamise ega
+  järjestuse käske. Klapp ja UV ei ole jaamaga ühendatud.
+- Rakendus ja lokaalse kontrolli tõendid enne kaugliikumist:
+  [jaam](../private_station.py), [Real-lüüs](../station_hub.py),
+  [test](../tests_station/test_station_hub.py) (`StationRealTests`).
+  Esimene katse tehakse lokaalselt: brauseri vahekaardi sulgemine
+  hoitava nupu ajal. Tulemus: TODO.
+- Kaugelt puuduv Stop ning kohaliku vastutaja tegevus: ruumis olija
+  vajutab hädastoppi. Jaama terminalis lõpetab `block FENCE` töö.
+- Taastamise kontroll ja uue kohaliku loa kord: ruumis olija kontrollib
+  tööala ja sisestab jaama terminalis `recover FENCE`. Real vajab uut
+  `real FENCE` käsku. Ühenduse taastumine ise ei luba liikumist.
 
 | Katse | Kuupäev ja kohalik vastutaja | Katkestamise hetk/meetod | Oodatud käitumine | Tegelik käitumine ja tõend | Taastamine |
 |---|---|---|---|---|---|
@@ -94,6 +112,25 @@ ega väljundite ohutust. Kuni eraldi katsed on tehtud,
 käitab Lab 3 leht ainult näidistööd. Juhtimisloa aegumine ei taga,
 et kontrollerile varem saadetud liikumine seiskub.
 [Operaatoriluku kavand](../../lab4/docs/operator_lock.md).
+
+### Päris MG400 jaama kaudu (05.12.2026)
+
+Real-režiim on ainult siis, kui jaam käivitati argumendiga
+`--real-mg400-z-floor`. Jaama protsess on ainus MG400 käskude allikas:
+Hubi `RealRobot` hoiab ise TCP-ühendust aadressiga `192.168.1.6`.
+Jaam keeldub Real-režiimist, kui MacBookis kuulab mg400-base server
+(`127.0.0.1:8000`) või eraldi Hub (`127.0.0.1:8020`). DobotStudio ja
+teised arvutid robotiga samal ajal ei ühendu. Seda kontrollib ruumis olija.
+
+Real lülitub sisse ainult jaama terminalis käsuga `real FENCE`.
+Tingimused: olek on `FREE` ja lauakaamera pilt on värske. Jaam
+ühendab roboti ja lubab selle 20% kiirusega. Z-põhi tuleb käsurealt
+ja on praeguse tööriista mõõdetud madalaim punkt. Kaugelt on
+lubatud ainult Motion, südamelöök, Stop, sammu- ja hoitav liigutus
+ning Disable. Lubamine, vea kustutamine, kiirus, pump, järjestused,
+režiimi vahetus ja ühendamine on kaugelt keelatud. Iga töö lõpp,
+viga, Stop või Motioni väljalülitamine sulgeb roboti ühenduse ja
+viib Hubi tagasi simulatsiooni.
 
 ## MG400 füüsiline kaitsemehhanism
 

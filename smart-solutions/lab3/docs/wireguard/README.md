@@ -251,6 +251,32 @@ Lingi või lauakaamera kadumisel katkestab jaam simulatsiooni. Uus töö vajab
 kohalikku taastamist. Tagasipöördeks käivita senine jaam ilma
 `--hub-root` argumendita.
 
+### Päris MG400 jaama kaudu
+
+Ekspordi Hub uuest CAD-i revisjonist [`c862795`](https://github.com/Dennel04/3d-printing-course/commit/c862795fe4b781157a72a8b20bef1a4fdf10c56b) samamoodi nagu
+simulatsiooni jaoks. Uusi Pythoni sõltuvusi ei ole. Enne käivitust:
+MG400 on ASUS-e LAN-is aadressiga `192.168.1.6`.
+mg400-base server, eraldi Hub ja DobotStudio ei tööta.
+Ruumis on inimene hädastopi juures. Mõõda praeguse tööriista madalaim
+lubatud Z ja kasuta seda väärtusena `Z_FLOOR`.
+
+Latentsusseeria ajaks käivita Lab 2 kaustas teises terminalis
+`python -m src.motion_watch --out data/motion_events.csv`.
+Lisa jaama käsule:
+
+```sh
+  --real-mg400-z-floor "$Z_FLOOR" \
+  --latency-out data/latency_vpn.csv --latency-connection "$CONNECTION"
+```
+
+Kohalikus seerias kasuta faili `data/latency_local.csv` ja telefoni
+LAN-aadressi argumendiga `--vpn-peer`. Ilma mõõtmiseta jäta
+`--latency-*` argumendid ära. Jaama terminalis sisesta `recover FENCE`
+ja seejärel `real FENCE`. Jaam ühendab ja lubab roboti 20% kiirusega.
+Telefonis lülita sisse Motion ja hoia liigutuse nuppu. Stop, Motioni
+väljalülitamine või ühenduse kadu sulgeb roboti ühenduse. Järgmine
+Real vajab uut `real FENCE` käsku.
+
 ## Kasutuselevõtt ja tagasipööre
 
 1. Kinnita muudatuse aken, teenuste omanikud ja eraldi haldustee. Tee

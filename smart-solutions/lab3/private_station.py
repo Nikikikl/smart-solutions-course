@@ -66,6 +66,9 @@ class MockGateway:
         self.tickets = {}
         self.workflow_job = None
         self.hub_stop = None
+        self.hub_real = lambda: False
+        self.hub_approve = None
+        self.hold_until = None
         self.catalog = Lab1LetterCatalog()
         if not self.catalog.supports("A"):
             raise ValueError("the Lab 1 letter catalog must contain A")
@@ -75,10 +78,15 @@ class MockGateway:
         if self.grant and snap.state in (State.RESERVED, State.ACTIVE) and not self.camera_fresh():
             self.model.report_incident(self.grant, Incident.TABLE_CAMERA_LOST)
             snap = self.model.snapshot()
+        if (self.grant and snap.state is State.ACTIVE and self.hold_until is not None
+                and self.clock() >= self.hold_until):
+            self.model.report_incident(self.grant, Incident.CONNECTION_LOST)
+            snap = self.model.snapshot()
         if snap.state not in (State.RESERVED, State.ACTIVE):
-            if self.grant and self.grant.owner.client_id == "cad-hub" and snap.state is not State.FREE:
+            if snap.state is not State.FREE and (
+                    (self.grant and self.grant.owner.client_id == "cad-hub") or self.hub_real()):
                 self.hub_stop()
-            self.grant = self.permit_until = self.post_line = None
+            self.grant = self.permit_until = self.post_line = self.hold_until = None
         return snap
 
     def _require_camera(self):
@@ -179,6 +187,10 @@ class MockGateway:
                     raise OwnershipDenied("mock_completion_requires_recovery")
                 self._finish(grant)
                 return result
+            elif (action == "real" and confirmation == str(snap.token)
+                  and snap.state is State.FREE and self.hub_approve is not None):
+                self._require_camera()
+                self.hub_approve()
             elif action == "block" and confirmation == str(snap.token):
                 self.model.block(expected_token=snap.token)
                 self.status()
@@ -237,7 +249,9 @@ class MockGateway:
 
 def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time.monotonic,
                vpn_access=None, lab4=None, operator_station=False, camera_sources=None,
-               hub_root=None):
+               hub_root=None, real_z_floor=None, latency=None):
+    if (real_z_floor is not None or latency is not None) and hub_root is None:
+        raise ValueError("Real MG400 requires the Station Hub.")
     if hub_root is not None and not operator_station:
         raise ValueError("The Hub requires the protected operator Station.")
     if vpn_access is not None and lab4 is not None:
@@ -326,7 +340,7 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
         if hub_root is not None:
             from station_hub import attach_hub
 
-            attach_hub(app, hub_root, simulation, cameras)
+            attach_hub(app, hub_root, simulation, cameras, real_z_floor, latency)
             app.extensions["camera_registry"].start_all()
         return app
 
@@ -383,8 +397,18 @@ def main():
     parser.add_argument("--operator-station", action="store_true", help="serve the Lab 1 view in VPN mode")
     parser.add_argument("--hub-root", type=Path, help="private copy of the CAD 3d-print directory")
     parser.add_argument("--real-cameras", action="store_true", help="open Lab 2 camera sources explicitly")
+    parser.add_argument("--real-mg400-z-floor", type=float,
+                        help="allow Real MG400 192.168.1.6 after 'real FENCE' here; lowest Z of the current tool")
+    parser.add_argument("--latency-out", type=Path, help="data/latency_local.csv or data/latency_vpn.csv")
+    parser.add_argument("--latency-connection", default="", help="connection column of latency_vpn.csv")
+    parser.add_argument("--motion-csv", type=Path, default=Path("../lab2/data/motion_events.csv"),
+                        help="Lab 2 src.motion_watch output on this computer")
     add_source_args(parser)
     args = parser.parse_args()
+    if args.real_mg400_z_floor is not None and args.hub_root is None:
+        parser.error("--real-mg400-z-floor requires --hub-root")
+    if args.latency_out is not None and args.real_mg400_z_floor is None:
+        parser.error("--latency-out requires --real-mg400-z-floor")
     if args.hub_root is not None and not args.operator_station:
         parser.error("--hub-root requires --operator-station")
     if args.real_cameras and not (args.operator_station and (args.xiao_port or args.xiao_snapshot_url)):
@@ -409,12 +433,19 @@ def main():
     with StationProcessLock(args.db) as ownership:
         args.mock = not args.real_cameras
         cameras = build_sources(args) if args.operator_station else None
+        latency = None
+        if args.latency_out is not None:
+            from station_hub import LatencyLog
+
+            latency = LatencyLog(args.latency_out, args.motion_csv, args.latency_connection)
         app = create_app(ownership.database_path, credentials, vpn_access=vpn_access,
                          operator_station=args.operator_station, camera_sources=cameras,
-                         hub_root=args.hub_root)
+                         hub_root=args.hub_root, real_z_floor=args.real_mg400_z_floor,
+                         latency=latency)
         try:
             with make_server(bind, args.port, app, threaded=True, ssl_context=tls) as server:
-                mode = "STATION DRY-RUN" if args.operator_station else "MOCK"
+                mode = ("STATION REAL AFTER 'real FENCE'" if args.real_mg400_z_floor is not None
+                        else "STATION DRY-RUN" if args.operator_station else "MOCK")
                 print(f"{mode} {'https' if tls else 'http'}://{bind}:{args.port}")
                 serve_console(server, app.extensions["lab3_simulation"])
         finally:
@@ -445,7 +476,7 @@ def serve_console(server, simulation):
             if not action or action == "status":
                 continue
             if not argument:
-                print("status | recover FENCE | permit JOB | block FENCE | postkontor JSON | dispatch JOB | quit")
+                print("status | recover FENCE | real FENCE | permit JOB | block FENCE | postkontor JSON | dispatch JOB | quit")
                 continue
             try:
                 if action == "postkontor" and argument:

@@ -104,3 +104,58 @@ class StationHubTests(unittest.TestCase):
         self.assertEqual(self.post("/hub/heartbeat", {}).status_code, 409)
         self.assertFalse(self.get("/hub/state").json["robot"]["enabled"])
         self.assertIs(self.gateway.status().state, State.UNCERTAIN)
+
+
+@unittest.skipUnless(os.environ.get("LAB3_HUB_ROOT"), "requires a private CAD fixture")
+class StationRealTests(StationHubTests):
+    """Real MG400 path with a recording stand-in robot: no TCP to the arm."""
+
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.now = 100
+        cls.camera_offset = 0
+        cls.credentials = {"operator": "test-operator-only", "viewer": "test-viewer-only"}
+        cls.app = create_app(
+            Path(temp.name) / "station.sqlite", cls.credentials, lambda: cls.now,
+            camera_clock=lambda: time.monotonic() + cls.camera_offset,
+            vpn_access=VpnAccess("192.168.1.20", "10.77.31.3"), operator_station=True,
+            hub_root=os.environ["LAB3_HUB_ROOT"], real_z_floor=-100.0,
+        )
+        cls.addClassCleanup(cls.app.extensions["camera_registry"].stop_all)
+        cls.gateway = cls.app.extensions["lab3_simulation"]
+        hub = cls.gateway.hub_approve.__self__
+        stand_in, cls.calls = type(hub.robots.sim)(speed_ratio=20), []
+
+        class Recorder:
+            def call(self, path, body=None):
+                cls.calls.append(path)
+                return {"ok": True} if path == "/disconnect" else stand_in.call(path, body)
+
+        hub.robots.real, cls.hub = Recorder(), hub
+
+    test_existing_hub_ui_and_routes_are_protected = None
+    test_single_owner_atom_conflict_and_no_resume = None
+
+    def test_local_approval_bounded_commands_and_hold_loss(self):
+        self.gateway.console("recover", str(self.gateway.status().token))
+        self.assertEqual(self.post("/hub/mode", {"mode": "real"}).status_code, 404)
+        with patch("station_hub.OTHER_MG400_PORTS", ()):
+            self.gateway.console("real", str(self.gateway.status().token))
+        self.assertTrue(self.hub.real_mode())
+        self.assertIn("/enable", self.calls)
+        self.assertEqual(self.post("/hub/arm", {"armed": True}).status_code, 200)
+        for path in ("/hub/enable", "/api/pump", "/api/speed", "/api/goto", "/hub/clear_error"):
+            self.assertEqual(self.post(path, {}).status_code, 403, path)
+        self.assertEqual(self.post("/hub/jog_hold", {"axis": "x", "dir": "1"}).status_code, 400)
+        self.assertEqual(self.post("/hub/jog_hold", {"axis": "x", "dir": 1}).status_code, 200)
+        type(self).now += 0.2
+        self.assertEqual(self.post("/hub/jog_hold", {"axis": "x", "dir": 1}).status_code, 200)
+        type(self).now += 1            # renewals stopped: lost link
+        self.assertIs(self.gateway.status().state, State.UNCERTAIN)
+        self.assertEqual(self.calls[-2:], ["/stop", "/disconnect"])
+        self.assertFalse(self.hub.real_mode())
+        self.assertEqual(self.post("/hub/jog_hold", {"axis": "x", "dir": 1}).status_code, 409)
+        self.gateway.console("recover", str(self.gateway.status().token))
+        self.assertFalse(self.hub.real_mode())     # recovery alone never resumes Real

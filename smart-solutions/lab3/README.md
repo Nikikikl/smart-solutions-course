@@ -695,6 +695,19 @@ USB logist aadressi `192.168.1.21` ja sidus eduka HTTPS-pollingu
 dropletis nähtud lähteaadressiga. MG400 oli välja lülitatud.
 [Aadressiplaan](docs/network_plan.md#atoms3r-asus-e-võrgus-05122026) · [NAT](docs/routing.md#nat).
 
+**05.12.2026 — päris MG400 tee jaama kaudu (tarkvara)**
+
+Hoidsime roboti aadressi `192.168.1.6`; see vastas otseühendusel.
+Jaam sai Real-lüüsi: Hubi olemasolev `RealRobot` töötab jaama
+omandilukus. Real lülitub sisse ainult jaama terminalis
+(`real FENCE`). Kaugelt saab saata ainult piiratud liigutusi.
+Hoitava nupu kadu peatab käe 0,35 s järel ja viib jaama olekusse
+`UNCERTAIN`. Iga töö lõpp sulgeb roboti ühenduse. Jaam kirjutab
+latentsuse read ise. Robotit ei liigutatud.
+[Ohutus](docs/safety.md#päris-mg400-jaama-kaudu-05122026) ·
+[Käivitus](docs/wireguard/README.md#päris-mg400-jaama-kaudu) ·
+[Latentsuse meetod](docs/measurements.md#meetod-05122026).
+
 ### Väljundid ja tulemused
 
 Tarkvaratulemused ja nende ulatus on [tõenditabelis](#tõendid-ja-tulemused).

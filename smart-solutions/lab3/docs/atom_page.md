@@ -64,6 +64,22 @@ Võrguasukohta või VPN-i kuulumist ei loeta kohaloleku tõendiks.
 Kohaliku lubamise mehhanism kooskõlastatakse enne Atomi juhtliidese teostamist;
 seni UV kasutamist ei lubata.
 
+## Kinnitatud klapiliides 05.12.2026
+
+Andmehõive püsivara `DA3_VALVE_V1` käsud USB kaudu, üks JSON rida:
+`{"cmd":"dispense","ms":N}`, kus N on 1–2000 ms. Vahemikust väljas
+tuleb vastus `rejected` / `ms_range`, impulsi ajal `busy`. Käsk
+`{"cmd":"stop"}` viib klapi ohutusse olekusse. Impulsi pikkust loeb
+ESP32 riistvarataimer. Vooluta klapi korral on süstal õhu peal ja
+pumbast lahti; see on [mõõdetud](https://github.com/Dennel04/data-acquisition-course/blob/335be5d1a78edeee6e4e0cf7d8b4a2a9b3224e35/data-acquisition/lab3/README.md#kontrollnimekiri).
+[Püsivara](https://github.com/Dennel04/data-acquisition-course/blob/335be5d1a78edeee6e4e0cf7d8b4a2a9b3224e35/data-acquisition/lab3/src/firmware/src/main.cpp).
+BENCH-i lehe 10–1000 ms on endiselt simulatsioon. Atomi lehele
+ühendamine vajab püsivara laadimist ja on TODO.
+
+UV-d püsivara ei toeta: käsk `uv` saab vastuse
+`uv_not_in_this_firmware`. UV kestus, ülempiir, GPIO, draiver ja
+elektriskeem ei ole kokku lepitud.
+
 ## Andmehõive liidese näidis
 
 Arvuti saadab USB kaudu ühe JSON-objekti rea kohta. BENCH toetab
