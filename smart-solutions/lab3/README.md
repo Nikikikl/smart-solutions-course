@@ -653,6 +653,15 @@ läbisid jaama kohalikus kontrollis mõlemad MJPEG-vood JPEG-dekodeerimise
 HTTPS-aadressil. MG400-t ei liigutatud ja kaamerate püsivara ei muudetud.
 [Kaamerakatse](docs/measurements.md#mõlemad-kaamerad-vpn-i-kaudu).
 
+**05.12.2026 — Päriskaamerad Androidis üle WireGuardi**
+
+Kasutaja kinnitas mõlema kaameravaate uuenemist mobiilse andmeside ja
+WireGuardiga. Codex eristas XIAO hilinenud USB-vastuse ja brauseris seisma
+jäänud voo ning kohandas olemasolevat kaamerakoodi. Jaama taaskäivituse
+järel avas Android mõlemad vood uuesti. Mõõteakendes koguti FPS ja
+JPEG-voo andmemaht. Pildi kuvamise viide on veel mõõtmata. Robotit ei
+liigutatud. [Mõõtmised](docs/measurements.md#päriskaamerad-androidis-05122026).
+
 ### Väljundid ja tulemused
 
 Tarkvaratulemused ja nende ulatus on [tõenditabelis](#tõendid-ja-tulemused).

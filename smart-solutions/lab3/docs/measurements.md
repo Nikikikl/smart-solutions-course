@@ -77,6 +77,43 @@ väljundlahutus oli 1280 × 720 ja 800 × 600. Mõlemal allikal oli siht
 10 FPS. Väljastamise FPS-i, ribalaiust ja pildi viidet mõõdetakse
 telefoniga eraldi aknas. Selles kohalikus katses robotit ei liigutatud.
 
+### Päriskaamerad Androidis 05.12.2026
+
+Android avas mobiilse andmesidega WireGuardi kaudu Lab 1 operaatorilehe
+ja mõlemad päriskaamerad. Kasutaja kinnitas, et liikuva paberilehe kujutis
+muutus mõlemas vaates. XIAO vaate uuenemine on nähtav ka 30,6 s kohalikus
+videos (SHA-256 `ce7893b27e3cb99a29b9a3c0865aa158d85654b42045c7877766fce009a7b4d0`).
+Video näitab telefoni ekraani ja paberit kaamerapildis. Füüsiline paber
+jäi salvestise kaadrist välja. XIAO-l esines algul pause. MG400 ei liikunud.
+
+Jaama USB-lugemislogis jõudsid mõned XIAO JPEG-päised 0,527–1,155 sekundiga
+kohale. Varasem 0,5 s ooteaeg jäi nende jaoks lühikeseks. Logis tuvastati ka
+tühje USB-ridu. Suurendasime lugemise ooteaega 1,2 sekundini ja lasime
+tühjade ridade järel JPEG-päist edasi oodata.
+Pikema USB pausi korral avab olemasolev kaameraleht voo taastumisel uuesti.
+Jaama logis avas Android pärast XIAO pause uue voopäringu ning pärast jaama
+taaskäivitust mõlemad vood uuesti. USB pauside riistvaraline põhjus vajab
+eraldi kontrolli. Kaamerat ei programmeeritud ümber.
+
+| Mõõteaken | Verbatim FPS / Mbit/s | XIAO FPS / Mbit/s | Tähelepanek |
+|---|---:|---:|---|
+| VPN-01, 30,137 s | 9,590 / 5,478 | 0,796 / 0,127 | XIAO voog seiskus, kuigi kohalik pildihõive taastus. |
+| VPN-02, 30,154 s | 9,650 / 4,567 | 3,814 / 0,684 | XIAO voog avanes automaatselt uuesti USB pauside järel. |
+| VPN-03, 30,131 s | 9,591 / 4,291 | 4,912 / 0,845 | Mõlemad vood edastasid kaadreid kogu akna jooksul. |
+
+Loendurite alg- ja lõppseisud on [kaamerate CSV-s](../data/camera_vpn_metrics.csv).
+FPS ja Mbit/s kirjeldavad jaama poolt Androidi voopäringutele väljastatud
+JPEG-kaadreid ja -baite. Brauseris kuvatud kasutusaja keskmist
+`Served FPS` ei kasutatud mõõteakna tulemusena. VPN-03 aknas edastas jaam
+Verbatimilt 289 kaadrit ja XIAO-lt 148 kaadrit. Lab 2 võrdlusega võrreldes
+jäi Verbatimi FPS lähedaseks (9,95 → 9,59), kuid JPEG-voo andmemaht vähenes.
+XIAO töötas seekord 5 FPS sihiga ja kahe samaaegse voo korral.
+JPEG-sisu ja kliente arvestatakse enne erinevuse omistamist VPN-ile.
+
+Pildisündmuse ja Androidi ekraanil nähtava muutuse vahe on TODO.
+Selle mõõtmiseks tuleb salvestada samaaegselt füüsiline sündmus ja telefoni
+ekraan. Võrgu edasi-tagasi aega ega USB vastuseaega video viiteks ei loeta.
+
 ## Tunneli 48 tunni logi
 
 Kohustuslik seire käivitatakse kodust [Lab 3 lõpus](../README.md#g-48-tunni-lõppseire),

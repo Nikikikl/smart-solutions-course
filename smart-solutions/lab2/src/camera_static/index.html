@@ -104,7 +104,31 @@
 </main>
 <script>
   const escapeText = value => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const delivery = new Map();
+  function openStream(name) {
+    document.getElementById(`${name}-image`).src = `/stream/${name}.mjpg?t=${Date.now()}`;
+  }
+  function updateStream(name, status) {
+    const image = document.getElementById(`${name}-image`);
+    if (!status.available) {
+      image.removeAttribute("src");
+      delivery.delete(name);
+      return;
+    }
+    const now = performance.now();
+    const previous = delivery.get(name);
+    const {frames_served: served, uptime_s: uptime} = status.metrics;
+    const restarted = previous && (uptime < previous.uptime || served < previous.served);
+    const stalled = previous && served === previous.served && now - previous.since >= 3000;
+    if (!image.hasAttribute("src") || restarted || stalled) {
+      openStream(name);
+      delivery.set(name, {served, uptime, since: now});
+    } else {
+      delivery.set(name, {served, uptime, since: previous?.served === served ? previous.since : now});
+    }
+  }
   function show(name, status) {
+    updateStream(name, status);
     const resolution = status.resolution ? `${status.resolution.width} × ${status.resolution.height}` : "—";
     const stateClass = status.available ? "available" : "unavailable";
     const state = status.available ? "available" : (status.error || "unavailable");
@@ -113,9 +137,9 @@
       `<dt>Eraldus</dt><dd>${escapeText(resolution)}</dd>` +
       `<dt>Kaader</dt><dd>${escapeText(status.last_frame?.counter)}</dd>` +
       `<dt>Kaadri aeg</dt><dd>${escapeText(status.last_frame?.captured_at)}</dd>` +
-      `<dt>Captured FPS</dt><dd>${Number(status.metrics.capture_fps).toFixed(1)}</dd>` +
-      `<dt>Served FPS</dt><dd>${Number(status.metrics.served_fps).toFixed(1)}</dd>` +
-      `<dt>Väljund</dt><dd>${Number(status.metrics.mbit_per_s).toFixed(2)} Mbit/s</dd>`;
+      `<dt>Captured FPS (käivitusest)</dt><dd>${Number(status.metrics.capture_fps).toFixed(1)}</dd>` +
+      `<dt>Served FPS (käivitusest)</dt><dd>${Number(status.metrics.served_fps).toFixed(1)}</dd>` +
+      `<dt>Väljund (käivitusest)</dt><dd>${Number(status.metrics.mbit_per_s).toFixed(2)} Mbit/s</dd>`;
   }
   async function refresh() {
     try {
@@ -129,7 +153,9 @@
   }
   for (const name of ["table", "tool"]) {
     const image = document.getElementById(`${name}-image`);
-    image.addEventListener("error", () => setTimeout(() => { image.src = `/stream/${name}.mjpg?t=${Date.now()}`; }, 2000));
+    image.addEventListener("error", () => setTimeout(() => {
+      if (image.hasAttribute("src")) openStream(name);
+    }, 2000));
   }
   refresh();
   setInterval(refresh, 1000);

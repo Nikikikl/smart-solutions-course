@@ -1,9 +1,11 @@
 import threading
 import time
+from dataclasses import replace
 from urllib.error import URLError
 
 from src.camera_server import build_sources, create_camera_app, parse_args
 from src.cameras import MockCamera, UsbCamera, UsbCameraConfig, XiaoCamera, XiaoCameraConfig
+from src.cameras.xiao_camera import XiaoUsbCamera, XiaoUsbCameraConfig
 from src.e2e_demo import run_demo
 
 
@@ -126,6 +128,56 @@ def test_mjpeg_stream_has_boundary_and_frame_headers():
         response.close()
     finally:
         stop_app(app)
+
+
+def test_xiao_usb_accepts_header_after_an_empty_line():
+    jpeg = b"\xff\xd8test\xff\xd9"
+
+    class UsbPort:
+        lines = iter([b"\r\n", f"JPG {len(jpeg)}\n".encode()])
+
+        def reset_input_buffer(self):
+            pass
+
+        def write(self, data):
+            assert data == b"c"
+
+        def readline(self):
+            return next(self.lines)
+
+        def read(self, size):
+            assert size == len(jpeg)
+            return jpeg
+
+    camera = XiaoUsbCamera(XiaoUsbCameraConfig())
+    assert camera.capture_frame(UsbPort()) == (jpeg, 0, 0)
+
+
+def test_xiao_usb_stream_survives_short_reopen_without_repeating_a_frame(monkeypatch):
+    xiao = XiaoUsbCamera(XiaoUsbCameraConfig())
+    mock = MockCamera("tool")
+    mock.start()
+    try:
+        first = mock.get_frame(timeout=1)
+    finally:
+        mock.stop()
+    assert first is not None
+    recovered = replace(first, counter=first.counter + 1, jpeg=b"\xff\xd8recovered\xff\xd9")
+
+    def get_frame(*, after_counter=None, timeout):
+        if after_counter is None:
+            return first
+        if after_counter == first.counter and 2.5 < timeout <= 5:
+            return recovered
+        return None
+
+    monkeypatch.setattr(xiao, "get_frame", get_frame)
+    app = create_camera_app({"table": MockCamera("table"), "tool": xiao}, start_sources=False)
+    with app.test_client().get("/stream/tool.mjpg", buffered=False) as response:
+        chunks = list(response.response)
+    assert len(chunks) == 2
+    assert first.jpeg in chunks[0]
+    assert recovered.jpeg in chunks[1]
 
 
 def test_unknown_camera_returns_404():

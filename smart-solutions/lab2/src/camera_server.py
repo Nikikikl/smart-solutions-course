@@ -84,6 +84,9 @@ def create_camera_app(
         if initial is None:
             return jsonify({"error": "camera_unavailable", "camera": name}), 503
 
+        # A USB XIAO retry and reopen can take longer than a normal frame gap.
+        next_frame_timeout = 5.0 if isinstance(source, XiaoUsbCamera) else 2.0
+
         def frames():
             frame = initial
             while frame is not None:
@@ -95,7 +98,7 @@ def create_camera_app(
                     + frame.jpeg
                     + b"\r\n"
                 )
-                frame = source.get_frame(after_counter=frame.counter, timeout=2.0)
+                frame = source.get_frame(after_counter=frame.counter, timeout=next_frame_timeout)
 
         return Response(
             stream_with_context(frames()),

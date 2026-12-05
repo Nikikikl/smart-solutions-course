@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import asdict, dataclass
 from typing import Any, Callable
 from urllib.request import Request, urlopen
@@ -77,7 +78,7 @@ class XiaoUsbCameraConfig:
     port: str = ""
     baud: int = 115200
     target_fps: float = 5.0
-    read_timeout_s: float = 0.5  # a 13-40 kB frame arrives in <0.1 s; a lost byte must not stall 3 s
+    read_timeout_s: float = 1.2  # Allow occasional delayed JPEG headers over USB.
     retry_interval_s: float = 0.5
     max_frame_bytes: int = 5_000_000
 
@@ -122,15 +123,19 @@ class XiaoUsbCamera(CameraSource):
     def _one_frame(self, port) -> tuple[bytes, int, int]:
         port.reset_input_buffer()
         port.write(b"c")
-        while True:
-            line = port.readline().decode("ascii", errors="replace").strip()
-            if not line:
+        deadline = time.monotonic() + self.config.read_timeout_s
+        while time.monotonic() < deadline:
+            raw = port.readline()
+            if not raw:
                 raise RuntimeError("no answer from XIAO")
+            line = raw.decode("ascii", errors="replace").strip()
             if line.startswith("ERR"):
                 raise RuntimeError(f"XIAO: {line}")
             if line.startswith("JPG "):
                 size = int(line.split()[1])
                 break
+        else:
+            raise RuntimeError("no JPEG header from XIAO")
         if not 0 < size <= self.config.max_frame_bytes:
             raise RuntimeError("XIAO JPEG size out of range")
         data = port.read(size)
