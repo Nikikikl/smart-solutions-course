@@ -140,11 +140,7 @@ def build_sources(args: argparse.Namespace) -> dict[str, CameraSource]:
     }
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=5002)
-    parser.add_argument("--mock", action="store_true", help="use two synthetic cameras")
+def add_source_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--fps", type=float, default=10.0)
     parser.add_argument("--usb-device", default="0")
     parser.add_argument("--usb-capture-width", type=int, default=3840)
@@ -154,6 +150,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     xiao = parser.add_mutually_exclusive_group()
     xiao.add_argument("--xiao-snapshot-url", default="")
     xiao.add_argument("--xiao-port", default="", help="XIAO over USB serial, e.g. COM5 (no Wi-Fi needed)")
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=5002)
+    parser.add_argument("--mock", action="store_true", help="use two synthetic cameras")
+    add_source_args(parser)
     return parser.parse_args(argv)
 
 

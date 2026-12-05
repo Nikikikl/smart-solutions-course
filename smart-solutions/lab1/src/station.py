@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, redirect, request, send_from_directory
 from fonts import FontError, available_fonts, load_font, normalized_letter
 from letter_paths import (
     DEFAULT_LETTERS_PATH,
@@ -706,6 +706,11 @@ def index():
     return send_from_directory(STATIC_DIR, "index.html")
 
 
+@app.get("/cameras/")
+def local_cameras():
+    return redirect("http://127.0.0.1:5002/")
+
+
 @app.get("/api/fonts")
 def fonts():
     result = []
@@ -744,19 +749,20 @@ def text_preview():
 
 
 @app.post("/api/text/draw")
-def text_draw():
+def text_draw(*, dry_run_only: bool = False):
     """Draw text on the calibrated sheet; dry-run unless the station runs --execute."""
     global TEXT_JOB_SEQ
     received_mono = monotonic_ns()
     received_iso = utc_iso()
+    dry_run = dry_run_only or CONFIG.dry_run
     try:
         job, calibration, speed = _text_job_from_request()
-        plan = build_robot_plan(job) if job.calibrated or not CONFIG.dry_run else None
+        plan = build_robot_plan(job) if job.calibrated or not dry_run else None
     except TextJobError as exc:
         return jsonify(ok=False, error=str(exc), robot_started=False), 422
     label = " ".join(job.request.text.split())[:40]
 
-    if CONFIG.dry_run:
+    if dry_run:
         if plan is not None:
             print(format_motion_plan(plan), flush=True)
         return (

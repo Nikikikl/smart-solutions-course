@@ -55,9 +55,10 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
   [WireGuardi kontrollid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
 - **Järgmised katsed.** Dropleti ICMP-tee MacBookini on kinnitatud.
   Androidis avanesid mobiilse andmeside ja VPN-iga privaatne HTTPS-leht
-  ja mõlemad näidisvood. VPN-ita jaama leht ei avanenud. Järgmine samm
-  on olemasoleva pärisjaama lõimimine ning ohutuse kinnitamine.
-  Tee seejärel füüsilised katsed. Kohustuslik 48 tunni seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
+  ja mõlemad näidisvood. VPN-ita jaama leht ei avanenud. Olemasolev Lab 1
+  operaatorileht ja Lab 2 kaameraallikad on ühendatud [privaatse HTTPS-iga](docs/wireguard/README.md#privaatse-stationi-https).
+  Järgmisena kontrolli päriskaameraid ja kinnita füüsilise juhtimise ohutus.
+  Kohustuslik 48 tunni seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
 
 ## Offline-ettevalmistus (29.11.2026)
 
@@ -275,12 +276,11 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
 - **Eeldus ja alus (punktid 3, 7, 11, 14).** Lab 2-s on jaama leht ja
   kaameratestid näidisvoogudega. Vaja on kaitstud jaamavaadet, kogu
   tööala näitavat kaamerat ja meeskonna ohutuskokkulepet.
-- **Järgmine töö.** Võta aluseks Denysi olemasolev Lab 1 ja Lab 2 jaam
-  ning kasuta VPN-katses kinnitatud HTTPS-i ligipääsupiiri. Jäta
-  näidisvaade katsetõendiks. Kontrolli kohapeal mõlema päriskaamera
-  pilti ja vaatevälja Lab 2 allikatega. Enne kaugliikumist rakenda
-  ja kontrolli katkestuskäitumist
-  kohapeal. Süsteem peab ühenduse kadumisel jõudma kokkulepitud
+- **Järgmine töö.** Käivita Denysi Lab 1 operaatorileht kaitstud
+  [VPN-režiimis](docs/wireguard/README.md#privaatse-stationi-https).
+  Kontrolli kohapeal mõlema päriskaamera pilti ja vaatevälja Lab 2
+  allikatega. Enne kaugliikumist rakenda ja kontrolli
+  katkestuskäitumist kohapeal. Süsteem peab ühenduse kadumisel jõudma kokkulepitud
   ohutusse olekusse. Kaugjuhtimine eeldab isiklikku volitust
   ja kohaliku vastutaja luba. Liikumiskatsel peab vastutaja nägema kogu
   tööala ning ulatuma füüsilise hädastopini. Iga liige kinnitab
@@ -383,7 +383,7 @@ Loo privaatne ajutine andmebaas. Terminal küsib eraldi operaatori ja
 vaatleja parooli. Leht avaneb ainult selle arvuti loopbackil.
 
 ```sh
-PYTHONPATH=../lab2 python -B -m unittest discover -s tests_station -v
+PYTHONPATH=../lab2:../lab1/src python -B -m unittest discover -s tests_station -v
 lab3_demo=$(mktemp -d)
 PYTHONPATH=../lab2 python -B private_station.py --db "$lab3_demo/mock.sqlite3"
 ```
@@ -630,6 +630,17 @@ väljalülitamise järel jaama leht ei avanenud.
 Kliendisertifikaadita TLS-ühendus tõrjuti. Päriskaamerad olid
 ühendamata ja robotit ei juhitud.
 [Telefoni VPN-katse](docs/wireguard/README.md#telefoni-vpn-katse-05122026).
+
+**05.12.2026 — Lab 1 operaatorileht privaatse HTTPS-i kaudu**
+
+Codex ühendas olemasoleva Lab 1 operaatorilehe ja Lab 2 kaameravaate
+privaatse jaamaga. Tarkvaratestides avas sama jaama aadress mõlemad
+näidisvood ning kaitses neid lähteaadressi ja kasutajarolli järgi.
+Lab 1 tekstijoonistuse kuivkäik ja Lab 2 StationAdapteri kohalik
+taasesitus jagasid sama lüüsi. Testid kontrollisid tööde vastastikust
+tõrjumist ning lauakaamera värskuse kadumise järel lukustust. Päriskaameraid,
+Atomit ega MG400-t ei kasutatud. Füüsiline juhtimine jääb suletuks.
+[Jaama käivitus ja kaamerad](docs/wireguard/README.md#privaatse-stationi-https).
 
 ### Väljundid ja tulemused
 

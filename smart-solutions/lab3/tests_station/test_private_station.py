@@ -2,10 +2,15 @@ import tempfile
 import json
 import time
 import unittest
+from argparse import ArgumentParser
+from dataclasses import replace
+from threading import Event, Thread
+from unittest.mock import patch
 from pathlib import Path
 
 from private_station import VpnAccess, create_app
 from server.app import create_app as create_post_office
+from src.camera_server import add_source_args, build_sources
 from src.ownership_model import OwnershipDenied
 
 
@@ -172,6 +177,136 @@ class PrivateStationTests(unittest.TestCase):
             gateway.console("dispatch", job)
         gateway.console("recover", str(gateway.status().token))
         self.assertEqual(gateway.offer_postkontor(line).reason, "duplicate_conflict")
+
+    def operator_station(self):
+        policy = VpnAccess("192.168.1.20", "10.77.31.3")
+        app = create_app(self.database.with_name("operator.sqlite"), self.credentials,
+                         lambda: self.now, vpn_access=policy, operator_station=True,
+                         camera_clock=lambda: time.monotonic() + self.camera_offset)
+        registry = app.extensions["camera_registry"]
+        self.addCleanup(registry.stop_all)
+        client = app.test_client()
+        self.assertIsNotNone(registry.sources["table"].get_frame())
+        return app, client, {
+            "base_url": "https://192.168.1.20:8443",
+            "environ_overrides": {"REMOTE_ADDR": policy.peer},
+        }
+
+    def test_lab1_vpn_page_and_lab2_cameras_share_the_https_boundary(self):
+        import station as lab1
+
+        _, client, vpn = self.operator_station()
+        def viewer(path):
+            return client.get(path, auth=self.auth("viewer"), **vpn)
+
+        with viewer("/") as page:
+            self.assertIn(b"MG400 tekstijoonistus", page.data)
+            self.assertIn(b'<iframe src="/cameras/"', page.data)
+            self.assertNotIn(b"127.0.0.1:5002", page.data)
+            self.assertEqual(page.headers["X-Frame-Options"], "DENY")
+        camera = viewer("/cameras/")
+        self.assertEqual(camera.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertEqual(camera.headers["Content-Security-Policy"], "frame-ancestors 'self'")
+        self.assertNotIn(b"/api/control/", camera.data)
+        for name in ("table", "tool"):
+            path = f"/stream/{name}.mjpg"
+            self.assertIn(path.encode(), camera.data)
+            with client.get(path, auth=self.auth("viewer"), buffered=False, **vpn) as stream:
+                self.assertEqual(stream.status_code, 200)
+                self.assertIn(f"LAB2 MOCK {name.upper()}".encode(), next(iter(stream.response)))
+        for path in ("/", "/cameras/", "/api/cameras", "/snapshot/table.jpg", "/stream/tool.mjpg"):
+            self.assertEqual(client.get(path, **vpn).status_code, 401)
+            self.assertEqual(client.get(path, base_url=vpn["base_url"], auth=self.auth("viewer"),
+                                        environ_overrides={"REMOTE_ADDR": "192.168.1.1"},
+                                        headers={"X-Forwarded-For": "10.77.31.3"}).status_code, 403)
+        self.assertEqual(viewer("/api/fonts").status_code, 200)
+        for path in ("/api/letter", "/api/control", "/api/control/reserve", "/lab4/workflow/start", "/uv"):
+            self.assertEqual(client.post(path, auth=self.auth("operator"), json={}, **vpn).status_code, 404)
+        response = lab1.app.test_client().get("/cameras/")
+        self.assertEqual(response.location, "http://127.0.0.1:5002/")
+        self.assertEqual(lab1.app.test_client().get("/cameras/", **vpn).status_code, 403)
+
+    def test_lab1_roles_and_atom_replay_use_one_software_gate(self):
+        import station as lab1
+
+        app, client, vpn = self.operator_station()
+        for role, can_draw in (("viewer", False), ("operator", True)):
+            result = client.get("/health", auth=self.auth(role), **vpn).json
+            self.assertEqual(result["execution_mode"], "dry-run")
+            self.assertIs(result["can_draw"], can_draw)
+        payload = {"text": "A", "area": "sheet"}
+        preview = client.post("/api/text/preview", auth=self.auth("viewer"), json=payload, **vpn)
+        self.assertIn("<svg", preview.json["svg"])
+        self.assertEqual(client.post("/api/text/draw", auth=self.auth("viewer"),
+                                     json=payload, **vpn).status_code, 403)
+
+        def draw(**kwargs):
+            return client.post("/api/text/draw", auth=self.auth("operator"), json=payload, **vpn, **kwargs)
+
+        self.assertEqual(draw(headers={"Origin": "https://external.invalid"}).status_code, 403)
+        self.assertEqual(draw().status_code, 409)
+        gateway = app.extensions["lab3_simulation"]
+        gateway.console("recover", str(gateway.status().token))
+        pending = gateway.offer_postkontor(self.post_line("atom-vpn"))
+        self.assertEqual(draw().status_code, 409)
+        gateway.console("permit", pending)
+        self.assertEqual(gateway.console("dispatch", pending).status, "done")
+        self.assertEqual(gateway.offer_postkontor(self.post_line("atom-vpn")).reason, "duplicate_conflict")
+        # Even an accidental execute-mode legacy config cannot hand this request to a robot client.
+        with patch.object(lab1, "CONFIG", replace(lab1.CONFIG, dry_run=False)), \
+                patch.object(lab1, "MG400_CLIENT_FACTORY") as robot:
+            response = draw(headers={"Origin": vpn["base_url"]})
+            robot.assert_not_called()
+        self.assertEqual(response.status_code, 202)
+        self.assertTrue(response.json["dry_run"])
+        self.assertFalse(response.json["robot_started"])
+        self.assertEqual(gateway.status().state.value, "FREE")
+        self.camera_offset = 2
+        self.assertEqual(draw().status_code, 409)
+        self.assertEqual(gateway.offer_postkontor(self.post_line("camera-lost")).reason, "robot_not_enabled")
+
+    def test_pending_text_plan_excludes_atom_and_invalidates_on_camera_loss(self):
+        app, _, _ = self.operator_station()
+        gateway = app.extensions["lab3_simulation"]
+        gateway.console("recover", str(gateway.status().token))
+        started, finish = Event(), Event()
+        decisions = []
+
+        def plan():
+            started.set()
+            if not finish.wait(3):
+                raise AssertionError("test did not release text plan")
+
+        def run():
+            try:
+                gateway.plan_text("test-browser", plan)
+            except OwnershipDenied as error:
+                decisions.append(str(error))
+
+        thread = Thread(target=run)
+        thread.start()
+        try:
+            self.assertTrue(started.wait(3))
+            self.assertEqual(gateway.offer_postkontor(self.post_line("atom-conflict")).reason,
+                             "executor_busy")
+            self.camera_offset = 2
+        finally:
+            finish.set()
+            thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(decisions, ["text_plan_requires_recovery"])
+        self.assertEqual(gateway.status().reason, "table_camera_lost")
+        self.camera_offset = 0
+        self.assertEqual(gateway.status().state.value, "UNCERTAIN")
+
+    def test_explicit_real_camera_sources_reuse_lab2_configuration(self):
+        parser = ArgumentParser()
+        add_source_args(parser)
+        configured = parser.parse_args(["--usb-device", "2", "--xiao-port", "/dev/cu.test-XIAO"])
+        configured.mock = False
+        sources = build_sources(configured)
+        self.assertEqual(sources["table"].config.device, 2)
+        self.assertEqual(sources["tool"].config.port, "/dev/cu.test-XIAO")
 
     def test_vpn_policy_checks_transport_and_peer_before_credentials(self):
         for address in ("0.0.0.0", "127.0.0.1", "203.0.113.10", "::"):

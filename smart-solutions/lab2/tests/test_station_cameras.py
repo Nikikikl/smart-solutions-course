@@ -57,9 +57,12 @@ def station_page(monkeypatch):
     spec.loader.exec_module(station)
     robot = mock.Mock(side_effect=AssertionError("camera UI must never call MG400"))
     monkeypatch.setattr(station, "MG400_CLIENT_FACTORY", robot)
-    response = station.app.test_client().get("/")
-    assert response.status_code == 200
-    yield response.get_data(as_text=True)
+    client = station.app.test_client()
+    with client.get("/") as response:
+        assert response.status_code == 200
+        yield response.get_data(as_text=True)
+    with client.get("/cameras/") as redirect:
+        assert redirect.location == "http://127.0.0.1:5002/"
     robot.assert_not_called()
 
 
@@ -76,7 +79,7 @@ def camera_app():
 def test_station_embeds_existing_two_camera_ui_without_changing_drawing_controls(station_page, camera_app):
     elements = Elements(station_page)
     frames = [attrs for tag, attrs in elements.tags if tag == "iframe"]
-    assert len(frames) == 1 and frames[0]["src"] == "http://127.0.0.1:5002/"
+    assert len(frames) == 1 and frames[0]["src"] == "/cameras/"
     assert frames[0]["title"] and frames[0]["referrerpolicy"] == "no-referrer"
     assert set(frames[0]["sandbox"].split()) == {"allow-scripts", "allow-same-origin"}
     ids = {attrs.get("id") for _, attrs in elements.tags}

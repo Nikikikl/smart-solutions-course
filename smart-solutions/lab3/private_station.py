@@ -1,4 +1,4 @@
-"""Lab 3 mock station with an optional restricted VPN HTTPS listener."""
+"""Lab 3 Station with a restricted VPN HTTPS listener and software-only gateway."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import time
 from flask import Response, abort, jsonify, render_template, request, session
 from werkzeug.serving import make_server
 
-from src.camera_server import create_camera_app
+from src.camera_server import add_source_args, build_sources, create_camera_app
 from src.cameras import MockCamera
 from src.executor import Lab1LetterCatalog, MockLetterExecutor, MockPickPlaceExecutor
 from src.models import MessageValidationError, StationResult, parse_atom_message, parse_json_line
@@ -104,6 +104,26 @@ class MockGateway:
                 raise
             self.post_line = line
             return owner.job_id
+
+    def plan_text(self, sid, plan):
+        """Reserve the shared gate while Lab 1 builds a dry-run plan."""
+        with self.lock:
+            self.status()
+            self._require_camera()
+            grant = self.model.reserve(
+                Owner("operator", sid, secrets.token_hex(16)),
+                lease_seconds=10, sequence_seconds=10,
+            )
+            self.grant = grant
+        try:
+            return plan()
+        finally:
+            with self.lock:
+                if self.status().state is State.RESERVED and self.grant == grant:
+                    self.model.release_reserved(grant)
+                    self.status()
+                else:
+                    raise OwnershipDenied("text_plan_requires_recovery")
 
     def _start(self, grant, dispatch):
         self._require_camera()
@@ -213,14 +233,19 @@ class MockGateway:
 
 
 def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time.monotonic,
-               vpn_access=None, lab4=None):
+               vpn_access=None, lab4=None, operator_station=False, camera_sources=None):
     if vpn_access is not None and lab4 is not None:
         raise ValueError("Lab 4 simulation requires loopback.")
+    if operator_station and vpn_access is None:
+        raise ValueError("The Lab 1 operator view requires VPN HTTPS mode.")
+    if operator_station:
+        import station as lab1
     if (set(credentials) != {"operator", "viewer"}
             or any(len(password) < 12 or not password.isascii() for password in credentials.values())
             or credentials["operator"] == credentials["viewer"]):
         raise ValueError("use distinct ASCII passwords of at least 12 characters")
-    cameras = {name: MockCamera(name) for name in ("table", "tool")}
+    cameras = (camera_sources if camera_sources is not None
+               else {name: MockCamera(name) for name in ("table", "tool")})
 
     def table_fresh():
         table = cameras["table"]
@@ -248,7 +273,7 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
         auth = request.authorization
         expected = credentials.get(auth.username) if auth and auth.type == "basic" else None
         if expected is None or not compare_digest(expected.encode(), (auth.password or "").encode()):
-            return Response(status=401, headers={"WWW-Authenticate": 'Basic realm="Lab 3 mock"'})
+            return Response(status=401, headers={"WWW-Authenticate": 'Basic realm="Lab 3 Station"'})
         if session.get("role") != auth.username:
             session.clear()
             session.update(role=auth.username, id=secrets.token_hex(16))
@@ -256,13 +281,42 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
     @app.after_request
     def private(response):
         response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Frame-Options"] = "DENY"
+        if request.endpoint == "camera_view" and response.status_code == 200:
+            response.headers["X-Frame-Options"] = "SAMEORIGIN"
+            response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+        else:
+            response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
     @app.errorhandler(OwnershipDenied)
     def denied(error):
         return jsonify(error=str(error)), 409
+
+    if operator_station:
+        # Keep the camera app's own page and only mount the required Lab 1 views.
+        app.add_url_rule("/cameras/", "camera_view", app.view_functions["index"])
+        app.view_functions["index"] = lab1.index
+        app.add_url_rule("/api/fonts", view_func=lab1.fonts)
+        app.add_url_rule("/api/text/preview", view_func=lab1.text_preview, methods=["POST"])
+
+        @app.get("/health")
+        def operator_health():
+            response = lab1.health()
+            return jsonify(response.json | {
+                "execution_mode": "dry-run", "can_draw": session["role"] == "operator",
+            })
+
+        @app.post("/api/text/draw")
+        def operator_draw():
+            origin = request.headers.get("Origin")
+            if session["role"] != "operator" or (origin and origin != request.host_url.rstrip("/")):
+                abort(403)
+            if not request.is_json:
+                abort(415)
+            return simulation.plan_text(session["id"], lambda: lab1.text_draw(dry_run_only=True))
+
+        return app
 
     app.view_functions["index"] = lambda: render_template(
         "index.html", station=True, operator=session["role"] == "operator",
@@ -314,7 +368,14 @@ def main():
     parser.add_argument("--tls-cert", type=Path)
     parser.add_argument("--tls-key", type=Path)
     parser.add_argument("--client-ca", type=Path)
+    parser.add_argument("--operator-station", action="store_true", help="serve the Lab 1 view in VPN mode")
+    parser.add_argument("--real-cameras", action="store_true", help="open Lab 2 camera sources explicitly")
+    add_source_args(parser)
     args = parser.parse_args()
+    if args.real_cameras and not (args.operator_station and (args.xiao_port or args.xiao_snapshot_url)):
+        parser.error("--real-cameras requires --operator-station and a XIAO source")
+    if args.operator_station and not args.vpn_bind:
+        parser.error("--operator-station requires VPN HTTPS options")
     vpn_args = (args.vpn_bind, args.vpn_peer, args.tls_cert, args.tls_key, args.client_ca)
     vpn_access = tls = None
     if any(vpn_args):
@@ -331,10 +392,14 @@ def main():
     credentials = {role: getpass(f"{role} password: ") for role in ("operator", "viewer")}
     bind = vpn_access.bind if vpn_access else "127.0.0.1"
     with StationProcessLock(args.db) as ownership:
-        app = create_app(ownership.database_path, credentials, vpn_access=vpn_access)
+        args.mock = not args.real_cameras
+        cameras = build_sources(args) if args.operator_station else None
+        app = create_app(ownership.database_path, credentials, vpn_access=vpn_access,
+                         operator_station=args.operator_station, camera_sources=cameras)
         try:
             with make_server(bind, args.port, app, threaded=True, ssl_context=tls) as server:
-                print(f"MOCK {'https' if tls else 'http'}://{bind}:{args.port}")
+                mode = "STATION DRY-RUN" if args.operator_station else "MOCK"
+                print(f"{mode} {'https' if tls else 'http'}://{bind}:{args.port}")
                 serve_console(server, app.extensions["lab3_simulation"])
         finally:
             app.extensions["camera_registry"].stop_all()

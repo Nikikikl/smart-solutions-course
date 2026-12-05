@@ -82,9 +82,9 @@ Nutikad lahendused</textarea>
     <h2 id="cameras-title">Jaama kaamerad</h2>
     <p class="mode">Lauakaamera näitab kogu tööala ja robotit; tööriistakaamera otsikut ja detaili.
       Kui pilti pole, kontrolli kohalikku kaameraprotsessi. Pilte ei saadeta dropletisse.</p>
-    <iframe src="http://127.0.0.1:5002/" title="Laua- ja tööriistakaamera"
+    <iframe src="/cameras/" title="Laua- ja tööriistakaamera"
       sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
-    <p><a href="http://127.0.0.1:5002/" target="_blank" rel="noopener noreferrer">Ava kohalik kaameravaade eraldi</a></p>
+    <p><a href="/cameras/" target="_blank" rel="noopener noreferrer">Ava kaameravaade eraldi</a></p>
   </section>
 </main>
 <script>
@@ -159,6 +159,7 @@ async function init() {
   for (const f of fonts.fonts) $("font").add(new Option(f.title, f.name, f.name === "futural", f.name === "futural"));
   dryRun = health.execution_mode !== "execute";
   $("mode").textContent = dryRun ? "Režiim: dry-run (robot ei liigu)" : "Režiim: EXECUTE — robot liigub";
+  $("drawBtn").hidden = health.can_draw === false;
   $("drawBtn").textContent = dryRun ? "Joonista (dry-run)" : "Joonista";
   $("fit").addEventListener("change", () => { $("size_mm").disabled = $("fit").checked; });
   $("previewBtn").addEventListener("click", preview);

@@ -70,6 +70,13 @@ Atomilt tuleva postkontoritöö taasesituse ühe lüüsi ja
 käsk vajab ühekordset piletit ja mõlemad teed vajavad tööga seotud
 kohalikku luba. Protsessilukk kaitseb üht kokkulepitud andmebaasiteed.
 
+VPN-i Lab 1 operaatorileht kasutab sama lüüsi teksti kuivkäigu ajaks.
+Reserveering välistab samal ajal kohaliku Atomi sõnumi taasesituse.
+Lauakaamera kaotus plaani koostamise ajal jätab lüüsi olekusse
+`UNCERTAIN`. VPN-i lehel puuduvad MG400, Atomi taasesituse ja väljundite
+füüsilised käsurajad. Ükshaaval kinnitatud töö ja kohaliku taastamise
+kord jäävad päris juhtimise eeltingimusteks.
+
 Südamelöögi aegumine või lauakaamera puuduv või üle ühe sekundi vana
 kaader viib töö olekusse `UNCERTAIN` ja tühistab saatmata taasesituse.
 Brauseri lauavoo veateade katkestab selle seansi töö. Püsiva pildi

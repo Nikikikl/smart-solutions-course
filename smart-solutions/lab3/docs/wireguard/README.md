@@ -186,17 +186,16 @@ ei lisata jaama ega kaamerate proxy't. Jaam töötab dropletist eraldi.
 
 Jaamaks valiti [MacBook](../network_plan.md#macbook-jaamana-05122026).
 MacBook sai ASUS-e DHCP-lt aadressi `192.168.1.20`. Kasuta seda
-HTTPS-i sidumisaadressina. Telefoni aadressiks on kavandatud `10.77.31.3`. Esimene HTTPS-katse
-kasutab kaht näidisvoogu. Päriskaamerate hilisemaks ühendamiseks
-taaskasuta [Lab 2 kaameraallikaid](../../../lab2/docs/cameras.md).
+HTTPS-i sidumisaadressina. Telefoni kinnitatud aadress on `10.77.31.3`.
+Varasem HTTPS-katse kasutas kaht näidisvoogu. Allolev käsk avab Denysi
+Lab 1 operaatorilehe ja kasutab [Lab 2 kaameraallikaid](../../../lab2/docs/cameras.md).
 
 [Jaama rakendus](../../private_station.py) kuulab vaikimisi aadressil
-`127.0.0.1:5003`. VPN-i katserežiim vajab eraldi käivitust ja seob
-HTTPS-i ainult selgelt valitud jaama aadressiga. Rakendus nõuab
-kliendisertifikaati, kontrollib päris ühenduse lähteaadressi ning kasutab
-eraldi operaatori- ja vaatlejakontot. Brauser laadib mõlemad vood samast
-HTTPS origin'ist. Avaliku postkontori, loopback-iframe'i ega kaameraportide
-suunamist pole vaja.
+`127.0.0.1:5003`. VPN-režiim seob HTTPS-i ainult valitud jaama aadressiga.
+Rakendus nõuab kliendisertifikaati ja kontrollib ühenduse lähteaadressi.
+Vaatleja näeb eelvaadet ja kaameraid. Operaator saab lisaks käivitada
+tekstijoonistuse kuivkäigu. Operaatorileht laadib `/cameras/` kaudu mõlemad
+vood samalt HTTPS-aadressilt. Avalik postkontor ja kaamerad jäävad eraldi.
 
 Enne käivitust kinnita lähteaadress, Stationi sidumisaadress ja see, et
 tulemüür lubab kinnitatud telefoni /32-lt ainult Stationi TCP 8443.
@@ -208,19 +207,31 @@ Hoia serverivõti, telefoni võti, sertifikaadid ja andmebaas väljaspool
 repot. Serverisertifikaadi SAN peab sisaldama jaama tegelikku IPv4.
 Telefon usaldab serveri väljastajat ning kasutab ainult sellele proovile
 väljastatud kliendisertifikaati. Jaama `--client-ca` peab olema klientide
-jaoks eraldi usaldusjuur. Käsk on hilisemaks katseks Lab 3 kaustas.
+jaoks eraldi usaldusjuur. Käivita Lab 3 kaustast olemasolevas Python 3.11+
+keskkonnas. Peata enne porti 8443 kasutav varasem näidisjaam.
 
 ```sh
-PYTHONPATH=../lab2 python -B private_station.py --db "$STATION_DB" --port 8443 \
+PYTHONPATH=../lab2:../lab1/src python -B private_station.py \
+  --operator-station --db "$STATION_DB" --port 8443 \
   --vpn-bind "$STATION_IPV4" --vpn-peer "$PHONE_WG_IPV4" \
   --tls-cert "$STATION_CERT" --tls-key "$STATION_KEY" --client-ca "$STATION_CLIENT_CA"
 ```
 
-Kontrolli telefonis samal aadressil mõlemat voogu ning vaata, et nupud
-ilmuvad ainult operaatorile. Korda VPN-ita, vale lähteaadressiga ja
-ilma kliendisertifikaadita. Kontrolli eraldi, et avalik postkontor ei
-saa jaama ja kaamerate aadressidele ühendust. Tõrke korral peata jaama
-VPN kuulaja ja taasta loopback. Kontrollid laboris on TODO.
+Käsk kasutab vaikimisi näidisallikaid. Ühenda laborikatsel Verbatimi
+lauakaamera ja XIAO tööriistakaamera MacBooki USB-portidega.
+Luba vajaduse korral kaamera kasutamine macOS-i terminalile ja kinnita
+Verbatimi OpenCV indeks ning XIAO `/dev/cu.*` port. Kasuta selleks
+olemasolevat Lab 2 keskkonda OpenCV ja PySerialiga. Lisa samale käsule
+`--real-cameras --usb-device "$TABLE_DEVICE" --xiao-port "$XIAO_PORT"`.
+Kui XIAO-l töötab Lab 2 Wi-Fi püsivara, saab USB-pordi asemel anda kinnitatud
+kohaliku `--xiao-snapshot-url` väärtuse. Kasuta korraga üht XIAO allikat.
+
+Vaata enne liikumiskatsete lubamist, et lauakaamera katab kogu tööala,
+lähivaade näitab tööriista ja USB-kaablid jäävad roboti ulatusest välja.
+Kontrolli mõlemat pilti telefonis sama HTTPS-aadressi kaudu.
+Mõlema päriskaamera vaade ja uue operaatorilehe telefonikatse on TODO.
+Pordi taasavamist pärast dropleti taaskäivitust käsitle eraldi. Dropleti
+tulemüüri ja forwarding'u püsivus vajab veel kinnitamist.
 
 ## Kasutuselevõtt ja tagasipööre
 
