@@ -233,6 +233,24 @@ Mõlema päriskaamera vaade ja uue operaatorilehe telefonikatse on TODO.
 Pordi taasavamist pärast dropleti taaskäivitust käsitle eraldi. Dropleti
 tulemüüri ja forwarding'u püsivus vajab veel kinnitamist.
 
+### MG400 Station Hub simulatsioonis
+
+Ekspordi [ühilduva CAD-i revisjoni](https://github.com/Dennel04/3d-printing-course/commit/ed5c8a973ce4f934ef10ad2800341661739ecef0)
+Hubi, Lab 2, simulaatori ja mudelite kataloogid
+`git archive` abil privaatsesse töökausta väljaspool Git-repot. Kasuta
+Hubi ja Lab 2 Pythoni sõltuvusi. Töökoopia `lab2/slot-picker/layout.json`
+väljad `camera_port` ja `pressure_port` peavad olema `null`, ka Hubi
+enesetestide jaoks. Lisa eelnevale jaama käsule
+`--hub-root "$HUB_COPY/3d-print"`. Hub ehitab vajaduse korral 3D-vaate
+töökoopiasse. Kaamera vahekaart kasutab jaama olemasolevat kaht voogu.
+
+Hub käivitub ainult simulatsioonis, Motion väljas. Jaama terminali
+`recover FENCE` avab simulatsiooni luku. Operaatori Motion võtab sama
+omandiluku, mida kasutab Lab 2 töö taasesitus. Vaatleja näeb Hubi ja pilte.
+Lingi või lauakaamera kadumisel katkestab jaam simulatsiooni. Uus töö vajab
+kohalikku taastamist. Tagasipöördeks käivita senine jaam ilma
+`--hub-root` argumendita.
+
 ## Kasutuselevõtt ja tagasipööre
 
 1. Kinnita muudatuse aken, teenuste omanikud ja eraldi haldustee. Tee

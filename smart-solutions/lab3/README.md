@@ -662,6 +662,15 @@ järel avas Android mõlemad vood uuesti. Mõõteakendes koguti FPS ja
 JPEG-voo andmemaht. Pildi kuvamise viide on veel mõõtmata. Robotit ei
 liigutatud. [Mõõtmised](docs/measurements.md#päriskaamerad-androidis-05122026).
 
+**05.12.2026 — MG400 Station Hub privaatse jaama avalehel**
+
+Codex sidus olemasoleva Hubi, Pickeri ja 3D-vaate jaama HTTPS-i
+ligipääsuga. Hub kasutab samu kaameraallikaid ja jagab Lab 2
+taasesitusega operaatorilukku. Tarkvarakatsed kontrollisid rolle,
+võistlevat operaatorit, kaamerakadu ja aegunud seanssi.
+Füüsiline juhtimine jäi suletuks. Kaameramõõtmisi ei korratud.
+[Hubi käivitus](docs/wireguard/README.md#mg400-station-hub-simulatsioonis).
+
 ### Väljundid ja tulemused
 
 Tarkvaratulemused ja nende ulatus on [tõenditabelis](#tõendid-ja-tulemused).

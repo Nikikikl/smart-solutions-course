@@ -65,6 +65,7 @@ class MockGateway:
         self.post_line = None
         self.tickets = {}
         self.workflow_job = None
+        self.hub_stop = None
         self.catalog = Lab1LetterCatalog()
         if not self.catalog.supports("A"):
             raise ValueError("the Lab 1 letter catalog must contain A")
@@ -75,6 +76,8 @@ class MockGateway:
             self.model.report_incident(self.grant, Incident.TABLE_CAMERA_LOST)
             snap = self.model.snapshot()
         if snap.state not in (State.RESERVED, State.ACTIVE):
+            if self.grant and self.grant.owner.client_id == "cad-hub" and snap.state is not State.FREE:
+                self.hub_stop()
             self.grant = self.permit_until = self.post_line = None
         return snap
 
@@ -141,8 +144,8 @@ class MockGateway:
             self.model.report_incident(grant, Incident.COMMAND_FAILED)
             raise
 
-    def _finish(self, grant):
-        self.model.confirm_step(grant, "mock-work", StepEvidence(True, True, True, True, True))
+    def _finish(self, grant, *, step="mock-work"):
+        self.model.confirm_step(grant, step, StepEvidence(True, True, True, True, True))
         self.model.complete(grant, CompletionEvidence(True, True, True, True, True))
         self.status()
 
@@ -233,7 +236,10 @@ class MockGateway:
 
 
 def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time.monotonic,
-               vpn_access=None, lab4=None, operator_station=False, camera_sources=None):
+               vpn_access=None, lab4=None, operator_station=False, camera_sources=None,
+               hub_root=None):
+    if hub_root is not None and not operator_station:
+        raise ValueError("The Hub requires the protected operator Station.")
     if vpn_access is not None and lab4 is not None:
         raise ValueError("Lab 4 simulation requires loopback.")
     if operator_station and vpn_access is None:
@@ -253,7 +259,7 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
         return frame is not None and 0 <= camera_clock() - frame.captured_monotonic <= 1.0
 
     simulation = MockGateway(database, clock, table_fresh)
-    app = create_camera_app(cameras)
+    app = create_camera_app(cameras, start_sources=hub_root is None)
     app.secret_key = secrets.token_bytes(32)
     app.config.update(SESSION_COOKIE_SAMESITE="Strict",
                       SESSION_COOKIE_SECURE=vpn_access is not None, MAX_CONTENT_LENGTH=1024)
@@ -281,7 +287,7 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
     @app.after_request
     def private(response):
         response.headers["Cache-Control"] = "no-store"
-        if request.endpoint == "camera_view" and response.status_code == 200:
+        if request.endpoint in {"camera_view", "hub_picker"} and response.status_code == 200:
             response.headers["X-Frame-Options"] = "SAMEORIGIN"
             response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
         else:
@@ -310,12 +316,18 @@ def create_app(database, credentials, clock=time.monotonic, *, camera_clock=time
         @app.post("/api/text/draw")
         def operator_draw():
             origin = request.headers.get("Origin")
-            if session["role"] != "operator" or (origin and origin != request.host_url.rstrip("/")):
+            if session["role"] != "operator" or (
+                    (origin or hub_root is not None) and origin != request.host_url.rstrip("/")):
                 abort(403)
             if not request.is_json:
                 abort(415)
             return simulation.plan_text(session["id"], lambda: lab1.text_draw(dry_run_only=True))
 
+        if hub_root is not None:
+            from station_hub import attach_hub
+
+            attach_hub(app, hub_root, simulation, cameras)
+            app.extensions["camera_registry"].start_all()
         return app
 
     app.view_functions["index"] = lambda: render_template(
@@ -369,9 +381,12 @@ def main():
     parser.add_argument("--tls-key", type=Path)
     parser.add_argument("--client-ca", type=Path)
     parser.add_argument("--operator-station", action="store_true", help="serve the Lab 1 view in VPN mode")
+    parser.add_argument("--hub-root", type=Path, help="private copy of the CAD 3d-print directory")
     parser.add_argument("--real-cameras", action="store_true", help="open Lab 2 camera sources explicitly")
     add_source_args(parser)
     args = parser.parse_args()
+    if args.hub_root is not None and not args.operator_station:
+        parser.error("--hub-root requires --operator-station")
     if args.real_cameras and not (args.operator_station and (args.xiao_port or args.xiao_snapshot_url)):
         parser.error("--real-cameras requires --operator-station and a XIAO source")
     if args.operator_station and not args.vpn_bind:
@@ -395,7 +410,8 @@ def main():
         args.mock = not args.real_cameras
         cameras = build_sources(args) if args.operator_station else None
         app = create_app(ownership.database_path, credentials, vpn_access=vpn_access,
-                         operator_station=args.operator_station, camera_sources=cameras)
+                         operator_station=args.operator_station, camera_sources=cameras,
+                         hub_root=args.hub_root)
         try:
             with make_server(bind, args.port, app, threaded=True, ssl_context=tls) as server:
                 mode = "STATION DRY-RUN" if args.operator_station else "MOCK"
