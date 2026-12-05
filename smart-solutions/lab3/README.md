@@ -54,7 +54,9 @@ kavandatud volitatud ligipääsuks labori jaamale ja kaameravaatele.
   [Ruuteri seadistus](docs/network_plan.md#asus-e-seadistus-04122026) ·
   [WireGuardi kontrollid](docs/wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
 - **Järgmised katsed.** Dropleti ICMP-tee MacBookini on kinnitatud.
-  Kontrolli järgmisena telefoni VPN-ligipääsu ja ohutust.
+  Androidis avanesid mobiilse andmeside ja VPN-iga privaatne HTTPS-leht
+  ja mõlemad näidisvood. VPN-ita jaama leht ei avanenud. Järgmine samm
+  on olemasoleva pärisjaama lõimimine ning ohutuse kinnitamine.
   Tee seejärel füüsilised katsed. Kohustuslik 48 tunni seire käivitatakse kodust Lab 3 lõpus. [Tööplaan](#tööplaan).
 
 ## Offline-ettevalmistus (29.11.2026)
@@ -196,13 +198,16 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Tellimus 06.11 failis `docs/bom.md`.
 - [ ] Repo ja arenduspäevik täidetud, tag `smart-solutions-lab3`.
 
-**Seis 04.12.2026.** Punkt 6 on täidetud. Tunnel taastus kasutaja vaatluse
+**Seis 05.12.2026.** Punkt 6 on täidetud. Tunnel taastus kasutaja vaatluse
 järgi hiljemalt 138 sekundiga. Punkt 2 on osaliselt täidetud. ASUS on
 seadistatud, administraatori parool on vahetatud ja jaama DHCP-reservatsioon
 on salvestatud. Laboriseadmete ühendamine ja püsiaadresside kontroll on
 pooleli. Punkti 3 puhul on kinnitatud avalik HTTPS ja postkontori `/health`.
-Lab 1 ja Lab 2 seadmete töövood uues võrgus ootavad katseid. Punkt 13
-jääb [lõppseireks](#g-48-tunni-lõppseire).
+Lab 1 ja Lab 2 seadmete töövood uues võrgus ootavad katseid. Punkti 7
+jaamavaade on mobiilivõrgus ja VPN-is kinnitatud näidisvoogudega.
+Roboti juhtimist ei katsetatud. Punkti 8 puhul kinnitati, et jaama
+leht jäi mobiilivõrgus VPN-ita suletuks. Roboti eraldi kontroll on ootel.
+Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
 
 **KAARDISTA ISE — kuupäevad ja sinu enda sammud.**
 
@@ -270,10 +275,11 @@ Punkt 6 on täidetud. Ülejäänud 16 punkti on avatud.
 - **Eeldus ja alus (punktid 3, 7, 11, 14).** Lab 2-s on jaama leht ja
   kaameratestid näidisvoogudega. Vaja on kaitstud jaamavaadet, kogu
   tööala näitavat kaamerat ja meeskonna ohutuskokkulepet.
-- **Järgmine töö.** Kontrolli MacBookil olemasoleva jaama HTTPS-režiimi
-  telefonist mobiilse andmesidega, Wi-Fi välja lülitatud. Esimene
-  kontroll kasutab näidisvooge. Seejärel kontrolli kohapeal mõlema
-  päriskaamera pilti ja vaatevälja Lab 2 allikatega. Enne kaugliikumist rakenda ja kontrolli katkestuskäitumist
+- **Järgmine töö.** Võta aluseks Denysi olemasolev Lab 1 ja Lab 2 jaam
+  ning kasuta VPN-katses kinnitatud HTTPS-i ligipääsupiiri. Jäta
+  näidisvaade katsetõendiks. Kontrolli kohapeal mõlema päriskaamera
+  pilti ja vaatevälja Lab 2 allikatega. Enne kaugliikumist rakenda
+  ja kontrolli katkestuskäitumist
   kohapeal. Süsteem peab ühenduse kadumisel jõudma kokkulepitud
   ohutusse olekusse. Kaugjuhtimine eeldab isiklikku volitust
   ja kohaliku vastutaja luba. Liikumiskatsel peab vastutaja nägema kogu
@@ -612,6 +618,18 @@ Postkontori cgroup'ist ei jõudnud päring jaama tunnelisse. SSH,
 kohalik terviseotspunkt ja avalik Lab 2 HTTPS töötasid.
 IP-edastus jäi välja. Telefoni ligipääs ja 48 tunni seire on ootel.
 [Katse ja tagasipööre](docs/wireguard/README.md#jaama-icmp-katse-05122026).
+
+**05.12.2026 — Androidi VPN ja privaatse jaama näidisvood**
+
+Kasutaja lisas ASUS-e profiili telefoni /32.
+Droplet kinnitas Androidi WireGuardi käepigistuse. Jaam vastas kell
+14:41 EET telefoni aadressile `10.77.31.3` avalehel ja mõlemas
+näidisvoos HTTP 200-ga. Kasutaja kinnitas, et katsel oli Wi-Fi väljas
+ja mõlemad vood avanesid mobiilse andmesidega. WireGuardi
+väljalülitamise järel jaama leht ei avanenud.
+Kliendisertifikaadita TLS-ühendus tõrjuti. Päriskaamerad olid
+ühendamata ja robotit ei juhitud.
+[Telefoni VPN-katse](docs/wireguard/README.md#telefoni-vpn-katse-05122026).
 
 ### Väljundid ja tulemused
 

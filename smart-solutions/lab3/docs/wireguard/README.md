@@ -2,7 +2,9 @@
 
 Siin on Lab 3 WireGuardi plaan ja kontrollitud katsetulemused. ASUS-e ja
 dropleti tunnel ja dropleti diagnostiline tee MacBookini on kontrollitud.
-Telefoni ligipääs ja 48 tunni seire on ootel.
+Androidis on kinnitatud privaatne HTTPS-ligipääs mobiilivõrgust
+VPN-iga ja jaamalehe ligipääsukeeld VPN-ita.
+Pärisjaama katsed ja 48 tunni seire on ootel.
 
 ## Tunneli lõpp-punkti valik
 
@@ -17,8 +19,8 @@ kättesaadavusele tuleb eraldi põhjendada.
 | Peer | Endpoint või selle leidmise viis | Tunneli aadress | Minimaalsed AllowedIPs / marsruudid | Põhjendus ja tõend |
 |---|---|---|---|---|
 | Droplet | `narva2.roboarena.org:51820/udp` | `10.77.31.1/32` | ASUS-e peer'il `10.77.31.2/32` ja ajutiselt jaama `192.168.1.20/32` | `wg-lab3` on aktiivne. |
-| ASUS; vajadusel jaam | Algatab ühenduse dropletini | `10.77.31.2/32` | Dropleti `10.77.31.1/32` | Käepigistus ning dropleti ICMP-tee ja tagasitee jaamani on kinnitatud. |
-| Telefon | Algatab ühenduse dropletini | `10.77.31.3/32` | Jaama /32 | Mobiilne katse TODO. |
+| ASUS; vajadusel jaam | Algatab ühenduse dropletini | `10.77.31.2/32` | Dropleti `10.77.31.1/32` ja telefoni `10.77.31.3/32` | Käepigistus, dropleti ICMP-tee ja telefoni HTTPS-i tagasitee on kinnitatud. |
+| Telefon | Algatab ühenduse dropletini | `10.77.31.3/32` | Jaama /32 | [Privaatne näidisleht avanes](#telefoni-vpn-katse-05122026). |
 
 ## Ligipääs ja tulemüür
 
@@ -37,8 +39,9 @@ taaskäivitust vastasid nii kohaliku HTTP kui ka avaliku HTTPS-i
 `/health` päringud koodiga 200. Teenuse cgroup'is töötas loopback-ühendus ning sama hosti
 avalikule IP-le suunatud TCP-ühendus aegus. Sama kontrollühendus
 väljaspool cgroup'i õnnestus. Tulemüür lubab WireGuardi jaoks `51820/udp` liidesel
-`eth0`. IPv4 ja IPv6 edastus on väljas. Jaamani on ajutiselt lubatud
-ainult [diagnostiline ICMP](#jaama-icmp-katse-05122026). [Aadressiplaan](../network_plan.md).
+`eth0`. Jaamani on lubatud [diagnostiline ICMP](#jaama-icmp-katse-05122026)
+ja telefoni HTTPS. IPv4 edastus on sisse lülitatud ainult `wg-lab3`
+liidesel. [Aadressiplaan](../network_plan.md).
 
 ## ASUS-e ja dropleti ühenduse kontroll 04.12.2026
 
@@ -93,12 +96,34 @@ samaks. Varukoopia on dropletil juurkasutaja privaatses kataloogis.
 Tagasipöördel eemalda lisatud /32 marsruut ja diagnostikatabel ning
 taasta ASUS-e peer'i `AllowedIPs = 10.77.31.2/32`.
 
+## Telefoni VPN-katse 05.12.2026
+
+ASUS-e AllowedIPs sisaldas kontrollis dropleti `10.77.31.1/32` ja
+telefoni `10.77.31.3/32`. Jaam nägi telefoni algset lähteaadressi.
+Dropleti tööolekus lisati telefoni peer ja /32 marsruut.
+Lubatud oli ainult telefoni TCP-ühendus jaama porti 8443 koos
+selle vastusliiklusega. Teised `wg-lab3` edastused ning telefoni
+otseühendused dropleti kohalike teenustega olid blokeeritud.
+Jaama diagnostiline ICMP jäi tööle.
+
+| Kontroll | Tulemus |
+|---|---|
+| Android → jaam | Jaama logis oli `10.77.31.3` avalehel kell 14:41:23 ning `table` ja `tool` näidisvoogudel kell 14:41:24 EET. Kõik kolm vastasid HTTP 200. Kasutaja kinnitas, et Wi-Fi oli väljas ning mõlemad vood olid mobiilse andmeside ja VPN-iga nähtavad. |
+| WireGuard | Droplet näitas ASUS-e käepigistust kell 14:45:44 ja Androidi käepigistust kell 14:45:47 EET. TCP 8443 loendurid kasvasid mõlemas suunas. |
+| mTLS | Kliendisertifikaadita lokaalne katse jaama 8443 kuulajale tõrjuti TLS-is. Kehtiva kliendisertifikaadiga, kuid valelt lähteaadressilt sai katse HTTP 403. |
+| Lab 2 ja Postkontor | Uus SSH-seanss õnnestus. Avalik HTTPS-i ja kohalik loopback'i `/health` vastasid HTTP 200. Postkontori cgroup'ist tehtud TCP-katse jaama porti 8443 aegus ning `wg-lab3` jäädvustuses oli 0 selle katse paketti. |
+| Väline ligipääs VPN-ita | Pärast WireGuardi väljalülitamist ei avanenud jaama leht Androidis. Tulemus on kasutaja vaatluse põhjal. |
+
+Katse kasutas näidiskaameraid. MG400, päriskaamerad ja 48 tunni seire
+jäid katse ulatusest välja. Dropleti telefoni seadistus on ajutine
+tööolek ja püsiv WireGuardi fail jäi samaks.
+
 ## Tulevased kontrollid
 
 | Kontroll | Meetod / ootus | Kuupäev, tulemus ja tõend |
 |---|---|---|
-| Telefoni positiivne katse | Mobiilne andmeside, Wi-Fi väljas, VPN sees; jaama leht avaneb | TODO |
-| Telefoni negatiivne katse | Sama mobiilühendus, VPN väljas; station ja robot pole kättesaadavad | TODO |
+| Telefoni positiivne katse | Mobiilne andmeside, Wi-Fi väljas, VPN sees; jaama leht avaneb | [Mobiilse andmeside ja VPN-iga kinnitatud](#telefoni-vpn-katse-05122026), mõlemad näidisvood avanesid. |
+| Telefoni negatiivne katse | Sama mobiilühendus, VPN väljas; jaam ja robot pole kättesaadavad | [Jaamaleht ei avanenud](#telefoni-vpn-katse-05122026). Roboti kontroll on ootel. |
 | Välise piiri kontroll | Ainult tegelikult lubatud pordid vastavad; katse ulatus enne kokku leppida | TODO |
 | Automaatne taastumine | Ruuteri reboot; tunnel taastub sekkumiseta | [Kinnitatud 04.12.2026](#asus-e-ja-dropleti-ühenduse-kontroll-04122026) |
 | Taastumisaeg | Reboot'i ja kinnitatud ühenduse ajatemplid, vahe sekundites | VPN Fusioni vaatluse järgi kuni 138 s. Esimese käepigistuse täpne aeg on teadmata. |
