@@ -26,9 +26,9 @@ kättesaadavusele tuleb eraldi põhjendada.
 
 | Siht | Kas telefon vajab ligipääsu ja miks? | Minimaalne marsruut/AllowedIPs | Vajalik tulemüürireegel ja suund | Kontroll |
 |---|---|---|---|---|
-| Station'i leht | Jah, autenditud vaateks | Jaama /32 | Telefon → jaama TLS | TODO |
-| Laua- ja tööriistakaamera | Jah, sama jaama lehe kaudu | Sama jaama /32 | Sama TLS teenus | TODO |
-| MG400, AtomS3R ja XIAO otse | Ligipääs keelatud | Marsruudid puuduvad | Keela forwarding | TODO |
+| Station'i leht | Jah, autenditud vaateks | Jaama `192.168.1.20/32` | Telefon `10.77.31.3/32` → jaama TCP 8443 ja vastusliiklus | 05.12 Androidi mobiilne andmeside, Wi-Fi väljas: leht HTTP 200; mTLS-i ja vale lähteaadressi tõrked kontrolliti allpool. |
+| Laua- ja tööriistakaamera | Jah, sama jaama lehe kaudu | Sama jaama `/32` | Sama TLS teenus | Päriskaamerate VPN-vood mõõdeti Androidis; [mõõtmised](../measurements.md#päriskaamerad-androidis-05122026). MG400 ei liikunud. |
+| MG400, AtomS3R ja XIAO otse | Otsene ligipääs pole vajalik | Telefonile ei lisatud nende seadmete otsesihtmarsruute | Lubatud on ainult dokumenteeritud Stationi teenus; kogu välise ligipääsu kontroll pole tehtud | Roboti, Atomi ja XIAO otseligipääsu katse on TODO; XIAO kasutati jaamaga USB kaudu. |
 
 Iga lubatud alamvõrk põhjendatakse eraldi; üldist kogu võrgu luba ei eeldata.
 AllowedIPs ei asenda teenuse autentimist ega tulemüüri.
@@ -122,9 +122,9 @@ tööolek ja püsiv WireGuardi fail jäi samaks.
 
 | Kontroll | Meetod / ootus | Kuupäev, tulemus ja tõend |
 |---|---|---|
-| Telefoni positiivne katse | Mobiilne andmeside, Wi-Fi väljas, VPN sees; jaama leht avaneb | [Mobiilse andmeside ja VPN-iga kinnitatud](#telefoni-vpn-katse-05122026), mõlemad näidisvood avanesid. |
-| Telefoni negatiivne katse | Sama mobiilühendus, VPN väljas; jaam ja robot pole kättesaadavad | [Jaamaleht ei avanenud](#telefoni-vpn-katse-05122026). Roboti kontroll on ootel. |
-| Välise piiri kontroll | Ainult tegelikult lubatud pordid vastavad; katse ulatus enne kokku leppida | TODO |
+| Telefoni positiivne katse | Mobiilne andmeside, Wi-Fi väljas, VPN sees; jaama leht avaneb | [Leht ja näidisvood kinnitatud](#telefoni-vpn-katse-05122026); päriskaamerate mõõtmised on [eraldi](../measurements.md#päriskaamerad-androidis-05122026). |
+| Telefoni negatiivne katse | Sama mobiilühendus, VPN väljas; jaam ja robot pole kättesaadavad | [Jaamaleht ei avanenud](#telefoni-vpn-katse-05122026); roboti välise kättesaamatuse katse on TODO. |
+| Välise piiri kontroll | Ainult tegelikult lubatud pordid vastavad; katse ulatus enne kokku leppida | Lehe VPN-ita kontroll ja valitud cgroup'i ühendustestid on kirjas eespool; täielik lubatud/keelatud portide kontroll on TODO. |
 | Automaatne taastumine | Ruuteri reboot; tunnel taastub sekkumiseta | [Kinnitatud 04.12.2026](#asus-e-ja-dropleti-ühenduse-kontroll-04122026) |
 | Taastumisaeg | Reboot'i ja kinnitatud ühenduse ajatemplid, vahe sekundites | VPN Fusioni vaatluse järgi kuni 138 s. Esimese käepigistuse täpne aeg on teadmata. |
 | Ühenduse hoidmine NAT-i taga | `PersistentKeepalive = 25` ja dropletil vaadeldud pakettide ajad | [04.12.2026 lühivaatlus](#asus-e-ja-dropleti-ühenduse-kontroll-04122026) |

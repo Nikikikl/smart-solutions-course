@@ -4,11 +4,14 @@ Kasutatakse olemasolevat AtomS3 seadete/testide lehte; uut lehte ei looda.
 Klapi ja UV simulatsioon on olemasoleval Atomi lehel nii BENCH-i kui
 ka NORMAL-i lähtekoodis. Füüsiline juhtimine on TODO.
 
-**TODO — lõplik käsuleping ja riistvaraliides tuleb Andmehõive Lab 3-ga kokku leppida.**
+Klapi juhtkäsk `DA3_VALVE_V1` kinnitati 05.12.2026. UV käsuleping,
+ühine väljundiadapter ja füüsiline liides jäävad Andmehõivega kinnitada.
 
 [Andmehõive avaldatud alus](https://github.com/Dennel04/data-acquisition-course/blob/74764e6dc8a83f868b90862edb48158d3619b595/data-acquisition/lab3/README.md)
 sisaldab näidiskäske. Need ei kinnita meeskonna lõplikku käsulepingut,
-GPIO-sid, releekontakte, vahemikke ega töötavat riistvara.
+GPIO-sid, releekontakte, vahemikke ega töötavat riistvara. Kinnitatud
+`DA3_VALVE_V1` klapileping on kirjeldatud allpool; UV leping ja füüsiline
+Atom-liides ei ole kinnitatud.
 
 ## Tarkvaramudel ja integratsiooni seis
 
@@ -43,21 +46,21 @@ Päris ohutu oleku mõõtmine: TODO.
 
 | Väli või tegevus | Nõue | Kokkulepe / katsetõend |
 |---|---|---|
-| Impulsi pikkus | Millisekundites | TODO |
-| Vahemiku kontroll | Lubatud miinimum/maksimum enne käsu saatmist ja Atomis | TODO — määrata kontrollitud liidese põhjal |
-| Testinupp | Üks testimpulss; korduse ja alarmi käsitlus kokku leppida | TODO |
-| Ajastus ja ohutu olek | Andmehõive riistvarataimer ning vooluta süstal atmosfääri | TODO |
-| Käsud ja alarmid | Kooskõlastatud valideeritud leping | TODO |
+| Impulsi pikkus | Millisekundites | `DA3_VALVE_V1`: 1–2000 ms; Atomi füüsiline integratsioon on kontrollimata. |
+| Vahemiku kontroll | Lubatud miinimum/maksimum enne käsu saatmist ja Atomis | Leping lükkab väärtused väljaspool 1–2000 ms tagasi; NORMAL-i simulatsioonikontroll läbis tarkvaratestid. Füüsilise käsutee kontroll on TODO. |
+| Testinupp | Üks testimpulss; korduse ja alarmi käsitlus kokku leppida | BENCH-is salvestati operatsiooni 4 sünteetiline `dispense_start` / `dispense_end` 20 ms seadistusega. Füüsilist impulssi ei mõõdetud; alarmi integreerimine on TODO. |
+| Ajastus ja ohutu olek | Andmehõive riistvarataimer ning vooluta süstal atmosfääri | Andmehõive kinnitas riistvarataimeri ja vooluta oleku; Atomi ühendus ning kohapealne korduskinnitus on TODO. |
+| Käsud ja alarmid | Kooskõlastatud valideeritud leping | `dispense` (`ms`), `stop`, `ms_range` ja `busy` on `DA3_VALVE_V1`-s dokumenteeritud. Alarmide ühine käsitlus on TODO. |
 
 ## UV LED
 
 | Väli või tegevus | Nõue | Kokkulepe / katsetõend |
 |---|---|---|
-| Põlemise kestus | Millisekundites | TODO |
+| Põlemise kestus | Millisekundites | NORMAL-i simulatsioonis 10–1000 ms; füüsilist UV lepingut ega kestust pole kinnitatud. |
 | Ülempiir | Kontrollitud maksimaalne kestus, kontroll ka Atomis | TODO |
-| Kohalik testinupp | Ainult ruumis olevale inimesele; kaugaktiveerimine keelatud ka VPN-ist | TODO — kohaliku lubamise ja ligipääsu tõke |
-| Automaatne väljalülitus | Aega loeb Atomi taimer, mitte brauseri JavaScript | TODO |
-| Ühenduse kadu | LED kustub Atomi taimeriga ka brauseri sulgemise või ühenduse kadumisel | TODO |
+| Kohalik testinupp | Ainult ruumis olevale inimesele; kaugaktiveerimine keelatud ka VPN-ist | BENCH-i simulatsioon käivitus kohaliku nupuga; füüsilise kohaliku loa tõke ja LED-i test on TODO. |
+| Automaatne väljalülitus | Aega loeb Atomi taimer, mitte brauseri JavaScript | NORMAL-i tarkvaramudel läbis taimeri lõppemise testi ilma brauserisündmuseta; füüsilise väljundi väljalülitus on TODO. |
+| Ühenduse kadu | LED kustub Atomi taimeriga ka brauseri sulgemise või ühenduse kadumisel | 05.12 BENCH-i `UV_MOCK` naasis Wi-Fi katkemise järel olekusse `IDLE`; UV LED oli ühendamata, seega füüsiline tulemus on TODO. |
 | Ohutus | 405 nm kaitseprillid, lamp laua poole, läbipaistmatu must kaitsekate; valgus ei pääse välja | TODO — kohalik kontroll |
 
 Võrguasukohta või VPN-i kuulumist ei loeta kohaloleku tõendiks.
@@ -186,8 +189,8 @@ pio run -e atoms3r_lab3_bench -t upload --upload-port "$ATOM_PORT"
 
 ## Tulevase kontrolli väljad
 
-- Käsulepingu versioon, kooskõlastajad ja kuupäev: TODO
-- Klapi üks impulss ning sisendi piiride kontroll: TODO
+- Klapi käsuleping: `DA3_VALVE_V1`, 05.12.2026; UV leping ja alarmi integratsioon: TODO
+- Klapi üks füüsiline impulss ning sisendi piiride kontroll: TODO; BENCH-i sünteetiline 20 ms sündmuspaar on eespool kirjas.
 - Voolukatkestusel süstla atmosfääri tühjenemise tõend: TODO
 - UV ülempiir, kaugaktiveerimise keeld ning automaatne kustumine: TODO
 - Brauseri sulgemise / ühenduse kadumise katse kuupäev, meetod ja tulemus: TODO
