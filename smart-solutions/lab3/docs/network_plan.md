@@ -4,14 +4,16 @@ Viimane kinnitatud laboriseis on 05.12.2026. MG400 oli aadressil
 `192.168.1.6` kättesaadav otseühendusel. Selle ühendus ASUS-e LAN-i jääb
 ootele kuni stendi kokkupanekuni.
 
-## Paberile kantav aadressiplaan
+## Paberil aadressiplaan 06.12.2026
 
-Joonista ASUS kahe võrgupiiri vahele. Märgi vasakule labori lüüs ja ASUS-e
-WAN, alla ASUS-e LAN koos seadmetega ning üles droplet ja telefon. Kirjuta
-joonisele oma nimi ja kuupäev. Kasuta allolevaid aadresse, maske ja
-määramisviise ning jäta MG400 ühendus katkendjoonega ootele.
+Paberjoonise aadressid, alamvõrgud ja määramisviisid vastavad allolevale
+tabelile ja draw.io skeemile. Verbatim ja XIAO on märgitud USB-seadmetena,
+millel puudub oma IP-aadress. MG400 staatiline aadress on
+`192.168.1.6/24` ning ühendus ASUS-e LAN-i on joonisel ootel.
 
-[Paberile kantava aadressiplaani digitaalne visand](network_plan_sketch.png).
+[Paberjoonise foto (JPEG)](evidence/network_plan_handdrawn_2026-12-06.jpg)
+· [Foto algfail (PNG)](evidence/network_plan_handdrawn_2026-12-06.png)
+· [Varasem digitaalne visand](network_plan_sketch.png).
 
 | Seade või liides | Aadress ja mask | Kes määras / ühendus | Kinnitus |
 |---|---|---|---|
@@ -28,10 +30,10 @@ määramisviise ning jäta MG400 ühendus katkendjoonega ootele.
 | ASUS-e WireGuard | `10.77.31.2/32` | Meeskond määras VPN Fusioni profiilis | [WireGuardi aadressid](wireguard/README.md#tunneli-lõpp-punkti-valik) |
 | Telefoni WireGuard | `10.77.31.3/32` | Meeskond määras telefoni WireGuardi profiilis | [Telefoni katse](wireguard/README.md#telefoni-vpn-katse-05122026) |
 
-Paberil märgi privaatne tee **telefon → droplet → ASUS → MacBook**
-(`192.168.1.20:8443`). Eraldi nool **Atom → ASUS → laborivõrk → avalik
-HTTPS-postkontor** näitab väljaminevat pollingut. Avaliku ja privaatse tee
-piirid on kirjas [WireGuardi juhendis](wireguard/README.md#ligipääs-ja-tulemüür).
+Privaatne tee on **telefon → droplet → ASUS → MacBook**
+(`192.168.1.20:8443`). Avalik tee **Atom → ASUS → laborivõrk → HTTPS-postkontor**
+näitab väljaminevat pollingut. Teenuste piirid on kirjas
+[WireGuardi juhendis](wireguard/README.md#ligipääs-ja-tulemüür).
 
 ![Lab 3 võrguühendused 05.12.2026](network.svg)
 

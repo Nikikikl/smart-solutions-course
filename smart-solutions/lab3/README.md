@@ -183,7 +183,7 @@ TODO — täita pärast meeskonna tegelikke otsuseid ja katseid.
 Järgmised 17 punkti on ametlikust ülesandest sõna-sõnalt ja samas järjekorras.
 Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 
-- [ ] Aadressiplaan paberil ja draw.io-s: iga seade, aadress, alamvõrk, kes aadressi andis.
+- [x] Aadressiplaan paberil ja draw.io-s: iga seade, aadress, alamvõrk, kes aadressi andis.
 - [ ] Ruuter seadistatud: robot, jaam, Atom ja kaameramoodul on tema võrgus ja saavad iga kord sama aadressi. Ruuteri vaikimisi parool on vahetatud.
 - [ ] Labori 1 ja 2 asjad töötavad uues võrgus edasi: jaam liigutab robotit, Atom käib postkontoris ja sõnum paneb roboti tööle, kaamerad on jaama lehel.
 - [ ] Ruutimistabel loetud jaamas ja ruuteris, iga rea kohta üks lause. Kolm teekonda ennustatud ja siis mõõdetud.
@@ -213,9 +213,10 @@ andmeside ja VPN-iga. VPN-ita jäi jaama leht suletuks. MG400 käsuraja
 ja katsed kinnitame [laboris](#allesjäänud-kohustuslikud-katsed).
 Punkt 9 on täidetud: [katkine marsruut ja taastamine](docs/routing.md#katse-ja-taastamine-06122026)
 vastasid ennustusele. Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
-Punktide 1–2 elektronjoonis ja ASUS-e seadetõendid on olemas.
-Paberjoonis valmib kodus ja MG400 ühendus ASUS-e LAN-i ootab stendi
-kokkupanekut. [Aadressiplaan ja ASUS-e tõendid](docs/network_plan.md#asus-e-seadistuse-tõendid-06122026).
+Punkt 1 on täidetud, sest aadressiplaan on paberil ja draw.io-s.
+MG400 ühendus ASUS-e LAN-i ootab stendi kokkupanekut (punkt 2).
+[Paberjoonis](docs/network_plan.md#paberil-aadressiplaan-06122026)
+· [ASUS-e seadetõendid](docs/network_plan.md#asus-e-seadistuse-tõendid-06122026).
 
 **KAARDISTA ISE — kuupäevad ja sinu enda sammud.**
 
@@ -225,21 +226,19 @@ kokkupanekut. [Aadressiplaan ja ASUS-e tõendid](docs/network_plan.md#asus-e-sea
 
 Punktinumbrid viitavad [ametliku kontrollnimekirja](#kontrollnimekiri)
 järjekorrale. Kasuta etappe töö korraldamiseks ja tõendite leidmiseks.
-Punktid 6, 9 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#allesjäänud-kohustuslikud-katsed).
+Punktid 1, 5, 6, 9, 11 ja 16 on täidetud. Ülejäänud tööde järjestus on [allpool](#allesjäänud-kohustuslikud-katsed).
 
 ### A. Inventuur ja aadressiplaan
 
 - **Eeldus ja alus (punktid 1, 16).** Vaja on õppejõu ruuterit,
   admin-ligipääsu, labori võrgupesa ja seadmete loendit. Alusta olemasoleva
   aadressi- ja inventuurimalli põhjal.
-- **Järgmine töö.** Kanna seadmed, alamvõrgud ja aadresside
-  määramisviisid paberile. Kinnita MG400 ühendus ASUS-e LAN-i pärast
-  stendi kokkupanekut ning põhjenda roboti aadressi säilitamise või
-  muutmise otsus.
-- **Tõend ja failid.** Elektroonilises aadressiplaanis on LAN/WAN
-  piirid ja aadresside allikad koos skeemi pildi ja muudetava
-  draw.io viitega. Punkt 16 on täidetud, sest võrgu jaoks pole vaja
-  osi juurde tellida.
+- **Järgmine töö.** Kinnita MG400 ühendus ASUS-e LAN-i pärast
+  stendi kokkupanekut. Roboti staatilise aadressi säilitamise otsus
+  on kirjas [aadressiplaanis](docs/network_plan.md#mg400-asus-e-lan-is).
+- **Tõend ja failid.** Aadressiplaanis on paberjoonise foto ning
+  muudetav draw.io skeem. Punkt 16 on täidetud, sest võrgu jaoks
+  pole vaja osi juurde tellida.
   [Aadressiplaan](docs/network_plan.md) · [BOM ja tellimisotsus](docs/bom.md#tellimisotsus).
 
 ### B. Ruuter, marsruudid ja NAT
@@ -355,9 +354,9 @@ Esitamise tag kuulub lõplikule esitamisele.
 
 ## Allesjäänud kohustuslikud katsed
 
-1. **Võrk ja kohalik töövoog (1–4).** Kinnita laboris MG400 staatiline
-   aadress ja MacBooki tee robotini. Täienda skeemi kinnitatud aadressiga
-   ning lisa paberil aadressiplaan. Kinnita koos
+1. **Võrk ja kohalik töövoog (2–4).** Kinnita laboris MG400 staatiline
+   aadress ja MacBooki tee robotini. Uuenda skeemil ühenduse olekut.
+   Kinnita koos
    õppejõuga USB-kaamera käsitlus aadressinõudes. Näita kohalikku jaama
    pärisliikumist ja ühte kontrollitud Lab 2 postkontori tööd uues võrgus.
    Jaama ja ASUS-e tabelid ning kaks avalikku jälitust on [valmis](docs/routing.md).
@@ -825,6 +824,13 @@ Kasutaja kinnitas vajalike kaablite, adapteri, USB-jaoturi ja
 toitevahendite olemasolu. Ühise tellimistabeli meeskonna read 10–15
 kuuluvad 3D printimise ja CAD-i UV-alamsüsteemile. Nutikad Lahendused
 ei vaja lisatellimust. Punkt 16 on täidetud. [BOM](docs/bom.md#tellimisotsus).
+
+**06.12.2026 — Paberil aadressiplaan**
+
+Kasutaja lisas käsitsi joonistatud aadressiplaani foto. Võrdlesime
+aadresse, maske ja määramisviise tabeli ja draw.io skeemiga.
+Punkt 1 on täidetud. MG400 ühendus ASUS-e LAN-i jäi ootele.
+[Paberjoonis ja algfail](docs/network_plan.md#paberil-aadressiplaan-06122026).
 
 ### Väljundid ja tulemused
 
