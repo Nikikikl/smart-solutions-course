@@ -171,4 +171,4 @@ TODO — kinnitada kohapeal, mitte oletada tarkvaralist tuvastust.
 | Nikita | 06.12.2026 | Kinnitatud läbilugemine |
 | Denys | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
 | Raimo | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
-| Maksim | TODO | TODO — kinnitab isiklikult pärast läbilugemist |
+| Maksim | 6.12.2026 | TODO — kinnitab isiklikult pärast läbilugemist |
