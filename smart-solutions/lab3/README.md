@@ -198,7 +198,7 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Tunneli logi 48 tundi dropleti poolt, katkestused üles loetud.
 - [ ] Labori 2 ohutuskokkulepe otsejuhtimise jaoks täiendatud ja kõigil meeskonnaliikmetel loetud.
 - [ ] Klapi ja UV LED-i seaded ja testinupud Atomi lehel, `docs/atom_page.md` uuendatud.
-- [ ] Tellimus 06.11 failis `docs/bom.md`.
+- [x] Tellimus 06.11 failis `docs/bom.md`.
 - [ ] Repo ja arenduspäevik täidetud, tag `smart-solutions-lab3`.
 
 **Seis 06.12.2026.** Punkt 6 on täidetud: tunnel taastus kasutaja vaatluse
@@ -232,16 +232,15 @@ Punktid 6, 9 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#a
 - **Eeldus ja alus (punktid 1, 16).** Vaja on õppejõu ruuterit,
   admin-ligipääsu, labori võrgupesa ja seadmete loendit. Alusta olemasoleva
   aadressi- ja inventuurimalli põhjal.
-- **Järgmine töö.** Kontrolli laboris kaableid ja ülejäänud seadmete
-  inventuuri. Pane paberile ja draw.io-sse
-  seadmed, alamvõrgud ning kes aadressid määrab. Põhjenda roboti aadressi
-  säilitamise või muutmise otsus. Tellimuse tegelik seis vajab kinnitamist.
-- **Tõend ja failid.** Kanna kontrollitud seadmed, LAN/WAN piirid ja
-  aadresside allikad aadressiplaani. Lisa skeemi pilt koos muudetava
-  draw.io viitega. Märgi inventuur ja kinnitatud tellimus BOM-i.
-  Mallide ülevaatus sobib võrguühenduseta, inventuur ja kinnitamine
-  vajavad ligipääsu laborile ja tellimuse andmetele.
-  [Aadressiplaan](docs/network_plan.md) · [BOM](docs/bom.md).
+- **Järgmine töö.** Kanna seadmed, alamvõrgud ja aadresside
+  määramisviisid paberile. Kinnita MG400 ühendus ASUS-e LAN-i pärast
+  stendi kokkupanekut ning põhjenda roboti aadressi säilitamise või
+  muutmise otsus.
+- **Tõend ja failid.** Elektroonilises aadressiplaanis on LAN/WAN
+  piirid ja aadresside allikad koos skeemi pildi ja muudetava
+  draw.io viitega. Punkt 16 on täidetud, sest võrgu jaoks pole vaja
+  osi juurde tellida.
+  [Aadressiplaan](docs/network_plan.md) · [BOM ja tellimisotsus](docs/bom.md#tellimisotsus).
 
 ### B. Ruuter, marsruudid ja NAT
 
@@ -383,8 +382,7 @@ Esitamise tag kuulub lõplikule esitamisele.
    Salvesta CSV, katkestused, kättesaadavus ja pikim katkestus.
    [Seirejuhend](docs/wireguard/README.md#48-tunni-seire-pärast-loa-saamist).
 
-Esitamiseks on veel vaja lisada 06.11 tellimuse tõend või otsus
-[BOM-i](docs/bom.md) (16) ning kinnitada lõplik esitamise tag (17).
+Lõplik esitamise tag (17) kinnitatakse pärast kohustuslike punktide täitmist.
 
 ## Kiirstart ilma riistvarata
 
@@ -820,6 +818,13 @@ See kinnitas Atomi lähteaadressi teisenduse LAN-ist WAN-i.
 Võrdlesime seda 05.12 Caddy avaliku lähteaadressiga ja selgitasime
 vastuste tagasiteed. Punkt 5 on täidetud.
 [Conntrack ja selgitus](docs/routing.md#asus-e-conntrack-06122026).
+
+**06.12.2026 — Võrgu inventuur ja tellimisotsus**
+
+Kasutaja kinnitas vajalike kaablite, adapteri, USB-jaoturi ja
+toitevahendite olemasolu. Ühise tellimistabeli meeskonna read 10–15
+kuuluvad 3D printimise ja CAD-i UV-alamsüsteemile. Nutikad Lahendused
+ei vaja lisatellimust. Punkt 16 on täidetud. [BOM](docs/bom.md#tellimisotsus).
 
 ### Väljundid ja tulemused
 

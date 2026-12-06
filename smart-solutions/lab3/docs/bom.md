@@ -1,26 +1,35 @@
 # Lab 3 BOM ja inventuur
 
-**Tellimise tähtaeg:** 06.11.2026
+Ülesande tellimistähtaeg oli 06.11.2026. Tellimusse lähevad võrgu
+jaoks puuduvad osad. Ruuteri annab õppejõud ja droplet on olemas
+Laborist 2. [Ülesande tellimisnõue](../assignment-EST.md#komponendid-selle-labori-jaoks).
 
-Ruuteri annab õppejõud ja droplet on Lab 2 sõltuvus. Mõlema kasutusvalmidus
-kontrollitakse, kuid neid ei lisata põhjenduseta uue ostuna.
-ASUS RT-BE58U ja olemasoleva Lab 2 dropleti kasutamine kinnitati
-[WireGuardi katses](wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026).
+## Kinnitatud inventuur 06.12.2026
 
-| Positsioon | Lähteinfo | Vajalik kontroll enne 06.11.2026 |
-|---|---|---|
-| Ruuter | Õppejõult | TODO — füüsiline saadavus, mudel, admin-ligipääs ja WireGuardi tugi |
-| Droplet | Lab 2 olemasolev host | TODO — kasutusõigus ja VPN-i tulevane sobivus; uut ostu ei eeldata |
-| LAN-kaablid | Inventuur puudub | TODO — füüsiline arv, pikkused ja seisukord |
-| Etherneti adapter vajaduse korral | Jaama vaba port pole kinnitatud | TODO — kontrollida tegelikku vajadust |
-| Toiteallikad | Inventuur puudub | TODO — ruuteri ja kaameramooduli toite olemasolu |
-| Muud puuduvad võrguosad | Vajadus pole kinnitatud | TODO — lisada ainult inventuuri järel põhjendusega |
-| Telefoni mobiilne andmeside | Olemasolu ja maht kontrollida | TODO — kaamerakatseteks sobivus; ostu ei eeldata |
+Kasutaja kinnitas, et kõik aadressiplaani jaoks vajalikud LAN-kaablid,
+Etherneti adapter, Atomi ja XIAO USB-kaablid, USB-jaotur, vajalikud
+toiteplokid ning pikendusjuhtmed on olemas.
 
-Lõplikud kogused, ostuvajadused ja põhjendused: TODO pärast inventuuri.
-[Ühine tellimistabel](https://moodle.ut.ee/mod/url/view.php?id=1535601):
-06.11.2026 tegeliku tellimuse read ja kuupäeva tõend on TODO. Lisa
-meeskonna kinnitatud väljavõte või otsus, et tellimust ei olnud vaja.
+| Vahend | Olemasolu ja kasutus |
+|---|---|
+| ASUS RT-BE58U ja Lab 2 droplet | Ruuteri ning olemasoleva dropleti kasutamine kinnitati [WireGuardi katses](wireguard/README.md#asus-e-ja-dropleti-ühenduse-kontroll-04122026). |
+| LAN-kaablid | Vajalikud kaablid on olemas. ASUS-e internetiühendus Etherneti ja Wi-Fi kaudu on [varem kinnitatud](network_plan.md#asus-e-seadistus-04122026). |
+| Etherneti adapter | Olemas jaama kaabelühenduse jaoks. |
+| Atomi ja XIAO USB-kaablid | Olemas. [Atomi USB-ühendus](atom_page.md#b134-g5-atmosfääril-06122026) ja [XIAO kaameravoog USB kaudu](measurements.md#jaama-kohalik-kaamerakontroll-05122026) on varem kinnitatud. |
+| USB-jaotur | Olemas jaama USB-seadmete ühendamiseks. |
+| Toiteplokid ja pikendusjuhtmed | Vajalikud vahendid on olemas seadmete toiteks. |
+| Telefoni mobiilne andmeside | [Päriskaamerate VPN-katse](measurements.md#päriskaamerad-androidis-05122026) toimus mobiilse andmesidega. |
+
+## Tellimisotsus
+
+06.12.2026 kinnitatud inventuuri põhjal ei vaja Nutikad Lahendused
+Labor 3 täiendavat võrguseadmete tellimust. Selle aine tellimisridu
+ei ole vaja lisada.
+
+Ühise tellimistabeli meeskonna read 10–15 sisaldavad kuut UV-alamsüsteemi
+positsiooni ainele 3D printimine ja CAD. Nende summa tabelis on
+**53,93 EUR**. Tellimise ja kättesaamise kuupäeva väljad on tühjad.
+[Ühine tellimistabel, read 10–15](https://docs.google.com/spreadsheets/d/11Wf7WONugjfL77vNTto1eWfUyokqos01xseWcNSE6f4/edit?gid=0#gid=0).
 
 ## 29.11.2026 lähteinfo järgmiseks inventuuriks
 
@@ -33,5 +42,5 @@ meeskonna kinnitatud väljavõte või otsus, et tellimust ei olnud vaja.
 | MG400, laua- ja tööriistakaamera | Vajalikud laborikatsel | Saadavus, ühendusviis, mõlema vaate sobivus ja füüsiline hädastopp. |
 | Klapp ja UV-ahel | Andmehõive ja CAD sõltuvus | Elektriline sobivus ning sõltumatu väljalülitus enne ühendamist. |
 
-Need on ettevalmistuse lähteandmed. Tellimuse tegelikud read,
-kättesaamine ja ühendusvalmidus on TODO.
+Need olid 29.11.2026 ettevalmistuse lähteandmed.
+[Kehtiv inventuur](#kinnitatud-inventuur-06122026).
