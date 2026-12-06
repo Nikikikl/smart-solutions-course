@@ -1,5 +1,4 @@
 import io
-import fcntl
 import json
 import os
 import subprocess
@@ -348,8 +347,8 @@ class CollectionTests(unittest.TestCase):
             before = state.read_bytes(), path.read_bytes()
             target = monitor.live_parameters("testwg", "192.0.2.1", 3)
             runner = Mock(side_effect=[wireguard_link(), wireguard_route()])
-            with path.open("rb") as owner:
-                fcntl.flock(owner.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with path.open("r+b") as owner:
+                monitor._lock_journal(owner)
                 with self.assertRaises(BlockingIOError):
                     monitor.monitor(path, START, "testwg", target, 3, run=runner)
             self.assertEqual(runner.call_count, 2)

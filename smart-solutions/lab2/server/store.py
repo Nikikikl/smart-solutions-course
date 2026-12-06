@@ -1,6 +1,7 @@
 """SQLite persistence and atomic claim semantics for post-office jobs."""
 
 from datetime import datetime, timedelta, timezone
+from contextlib import closing
 import json
 import sqlite3
 import uuid
@@ -38,7 +39,7 @@ class JobStore:
         return connection
 
     def _initialize(self):
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS jobs (
@@ -95,7 +96,7 @@ class JobStore:
             "reason": None,
             "updated_at": iso_utc(now),
         }
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 """
                 INSERT INTO jobs
@@ -127,13 +128,13 @@ class JobStore:
         )
 
     def get_job(self, job_id):
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             self._expire_queued(connection, self.clock())
             row = connection.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         return self._job_from_row(row)
 
     def list_jobs(self, limit=100):
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             self._expire_queued(connection, self.clock())
             rows = connection.execute(
                 "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,)
@@ -254,7 +255,7 @@ class JobStore:
             "atom_uptime_ms": poll["atom_uptime_ms"],
             "station": poll["station"],
         }
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 """
                 INSERT INTO devices(device_id, last_seen, poll_interval_ms, status_json)
@@ -274,7 +275,7 @@ class JobStore:
         return self.get_device(poll["device_id"])
 
     def get_device(self, device_id=None):
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             if device_id is None:
                 row = connection.execute(
                     "SELECT * FROM devices ORDER BY last_seen DESC LIMIT 1"

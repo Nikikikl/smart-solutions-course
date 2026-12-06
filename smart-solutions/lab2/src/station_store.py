@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -36,7 +37,7 @@ class StationJobStore:
         return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS station_jobs (
@@ -150,7 +151,7 @@ class StationJobStore:
 
     def lookup_live(self, job: AtomLetterJob) -> ClaimDecision | None:
         """Read existing decisions without granting permission or changing history."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT * FROM station_jobs WHERE job_id = ?", (job.job_id,)
             ).fetchone()
@@ -280,7 +281,7 @@ class StationJobStore:
             connection.close()
 
     def interlock_job_id(self) -> str | None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT job_id FROM station_jobs WHERE interlock_held = 1"
             ).fetchone()
@@ -315,7 +316,7 @@ class StationJobStore:
             connection.close()
 
     def get(self, job_id: str) -> StationResult | None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT * FROM station_jobs WHERE job_id = ?", (job_id,)
             ).fetchone()

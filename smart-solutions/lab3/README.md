@@ -411,6 +411,31 @@ PlatformIO hostitestide käsk ning projekti eeldused on Lab 2 juhendis.
 [Hostitestide juhend](../lab2/firmware/README.md#ehitus-ja-hostitestid) ·
 [Mudel](../lab2/firmware/src/core/actuator_model.cpp).
 
+#### Windows PowerShell
+
+Käivita Lab 3 kaustast. Pythoni testidele vajalikud Flaski ja kaamera
+teegid paigaldatakse olemasolevatest Lab 1/2 sõltuvusfailidest.
+
+```powershell
+py -m venv ..\..\.venv
+..\..\.venv\Scripts\python.exe -m pip install -r ..\lab1\src\requirements.txt -r ..\lab2\server\requirements-dev.txt platformio==6.2.0
+$env:PYTHONPATH = "..\lab2;..\lab1\src"
+..\..\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+..\..\.venv\Scripts\python.exe -B -m unittest discover -s tests_station -v
+Remove-Item Env:PYTHONPATH
+```
+
+Lab 2 püsivara native-testid vajavad lisaks PlatformIO-le Windowsis
+PATH-is olevat GCC/G++ tööriistaahelat (näiteks MSYS2 UCRT64 või WinLibs POSIX/UCRT).
+Kontrolli `Get-Command gcc,g++` abil ja käivita Lab 2 firmware kaustast:
+
+```powershell
+..\..\..\.venv\Scripts\python.exe -m platformio test -e native
+```
+
+Native-testid on hosti tarkvaratestid; need ei laadi püsivara Atomile ega
+tõenda GPIO, klapi või UV riistvara käitumist.
+
 ### Privaatse jaama näidis
 
 Käivita Lab 3 kaustast Pythoniga, milles on Lab 2 Flaski sõltuvused.

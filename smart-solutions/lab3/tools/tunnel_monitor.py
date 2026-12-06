@@ -11,7 +11,7 @@ Do not use the repository CSV template for output.
 
 import argparse
 import csv
-import fcntl
+import errno
 import io
 import ipaddress
 import json
@@ -223,11 +223,12 @@ def save_attempt(path, run_notes, last_attempt):
             write_durable(file, data)
             file.close()
             os.replace(temporary, path)
-            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(directory)
-            finally:
-                os.close(directory)
+            if os.name != "nt":
+                directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
         finally:
             temporary.unlink(missing_ok=True)
 
@@ -314,6 +315,24 @@ def live_parameters(interface, address, timeout):
     return target
 
 
+def _lock_journal(file):
+    if os.name == "nt":
+        import msvcrt
+
+        file.seek(0)
+        try:
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as error:
+            if (error.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK)
+                    or getattr(error, "winerror", None) == 33):
+                raise BlockingIOError(errno.EACCES, "journal is locked") from error
+            raise
+    else:
+        import fcntl
+
+        fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 def monitor(path, start, interface, target, timeout, *, run=subprocess.run):
     end = window_end(start)
     if path.resolve() == TEMPLATE.resolve():
@@ -324,14 +343,14 @@ def monitor(path, start, interface, target, timeout, *, run=subprocess.run):
     error = path_error(target, interface, run)
     if error:
         raise ValueError(f"WireGuard path preflight failed: {error}")
-    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
     with os.fdopen(os.open(path, flags, 0o600), "r+b") as file:
         journal_stat = os.fstat(file.fileno())
         if TEMPLATE.exists() and os.path.samestat(journal_stat, TEMPLATE.stat()):
             raise ValueError("output journal refers to the repository template")
         if journal_stat.st_nlink != 1:
             raise ValueError("journal must not have hard-link aliases")
-        fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _lock_journal(file)
         notes = (f"start={iso(start)};end={iso(end)};method=icmp;"
                  f"interface={interface};target={target};timeout_s={timeout}")
         state_path = path.with_name(path.name + ".state.json")
