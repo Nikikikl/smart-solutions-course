@@ -31,6 +31,7 @@ class Incident(str, Enum):
     TABLE_CAMERA_LOST = "table_camera_lost"
     UNKNOWN_RESULT = "unknown_result"
     COMMAND_FAILED = "command_failed"
+    ACTUATOR_ALARM = "actuator_alarm"
 
 
 class OwnershipDenied(RuntimeError):

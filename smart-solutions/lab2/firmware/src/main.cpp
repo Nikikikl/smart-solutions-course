@@ -12,7 +12,7 @@
 #include <time.h>
 
 #include "actuator_bench.h"  // decimalOperationId
-#include "normal_actuator_preview.h"
+#include "normal_actuators.h"
 #include "persistent_state.h"
 #include "display_image_job.h"
 #include "display_image_renderer.h"
@@ -29,8 +29,7 @@ namespace {
 
 constexpr uint16_t kDnsPort = 53;
 constexpr char kSetupSsid[] = "Lab2AtomSetup";
-constexpr int kPressureAdcPin = 5;  // AtomS3(R) G5; verify DA2 wiring in lab.
-constexpr int kPressureSampleCount = 8;
+constexpr int kPressureSampleCount = actuator::NormalActuators::adcSamples;
 constexpr size_t kServerResponseExcerptLength = 200;
 
 WebServer webServer(80);
@@ -46,6 +45,7 @@ pressure::SettingsStore pressureSettingsStore;
 pressure::Calibration pressureCalibration;
 bool pressureSensorConfirmed = false;  // RAM only; local confirmation expires at reboot.
 String serialLine;
+bool discardSerialLine = false;
 bool accessPointActive = false;
 bool wifiRecoveryActive = false;
 bool stationAttemptActive = false;
@@ -63,14 +63,15 @@ std::atomic<uint32_t> clickedApproval{0};
 std::atomic<uint32_t> keyTargetGeneration{1};
 uint32_t serialGeneration = 0;
 uint32_t pressedApproval = 0;
+actuator::OperationId localClearTicket = 0;
 
 struct StationWifi {
   String ssid;
   String password;
 };
 
-enum class SetupKind { Network, Pressure, Bearer, ActuatorPreview };
-actuator::NormalPreview actuatorPreview;
+enum class SetupKind { Network, Pressure, Bearer, ActuatorTest };
+actuator::NormalActuators actuators;
 struct SetupChange {
   SetupKind kind = SetupKind::Network;
   postoffice::Settings office;
@@ -79,8 +80,8 @@ struct SetupChange {
   pressure::Calibration calibration;
   bool sensorConfirmed = false;
   String key;
-  actuator::NormalPreview::Test previewTest = actuator::NormalPreview::Test::Valve;
-  actuator::Tick previewMs = 0;
+  actuator::NormalActuators::Test actuatorTest = actuator::NormalActuators::Test::Valve;
+  actuator::Tick actuatorMs = 0;
 };
 
 postoffice::SetupApproval approval;
@@ -96,7 +97,8 @@ constexpr char kKeyCommand[] = "$SET_ATOM_KEY ";
 
 void logLine(const String& message) {
   // Never pass Wi-Fi passwords or the Atom API key to this function.
-  Serial.println("# " + message);
+  const String line = "# " + message + "\n";
+  Serial.write(reinterpret_cast<const uint8_t*>(line.c_str()), line.length());
 }
 
 void handleWifiEvent(arduino_event_id_t event, arduino_event_info_t info) {
@@ -318,13 +320,10 @@ void handleSettingsGet() {
     document["setup_token"] = setupToken;
     document["setup_request"] = approval.generation();
     document["setup_status"] = setupStatus;
-    using actuator::State;
-    switch (actuatorPreview.state()) {
-      case State::Dispensing: document["lab3_preview"] = "DISPENSING_MOCK"; break;
-      case State::UvActive: document["lab3_preview"] = "UV_MOCK"; break;
-      case State::Idle: document["lab3_preview"] = "IDLE"; break;
-      default: document["lab3_preview"] = "BLOCKED"; break;
-    }
+    document["lab3_state"] = actuators.stateText();
+    document["lab3_valve_available"] = actuators.available(actuator::NormalActuators::Test::Valve);
+    document["lab3_uv_available"] = actuators.available(actuator::NormalActuators::Test::Uv);
+    document["lab3_uv_max_ms"] = actuators.uvMaxMs();
   }
   webServer.sendHeader("Cache-Control", "no-store");
   document["server_url"] = settings.serverUrl;
@@ -404,23 +403,30 @@ void handleSettingsPost() {
   sendSetupStaged();
 }
 
-void handleActuatorPreview() {
+void handleActuatorTest() {
   if (!requireLocalSetup()) return;
-  using Preview = actuator::NormalPreview;
+  using Test = actuator::NormalActuators::Test;
   const String kind = webServer.arg("kind");
-  const auto test = kind == "valve" ? Preview::Test::Valve : Preview::Test::Uv;
+  const auto test = kind == "valve" ? Test::Valve : Test::Uv;
   const auto ms = actuator::decimalOperationId(webServer.arg("ms").c_str());
-  if (webServer.args() != 2 || (kind != "valve" && kind != "uv") ||
-      !Preview::validDuration(test, ms)) {
-    webServer.send(400, "application/json", "{\"error\":\"invalid_preview\"}");
+  if (webServer.args() != 2 || (kind != "valve" && kind != "uv")) {
+    webServer.send(400, "application/json", "{\"error\":\"invalid_actuator_test\"}");
+    return;
+  }
+  if (!actuators.available(test)) {
+    webServer.send(409, "application/json", "{\"error\":\"hardware_unconfirmed\"}");
+    return;
+  }
+  if (!actuators.validDuration(test, ms)) {
+    webServer.send(400, "application/json", "{\"error\":\"ms_range\"}");
     return;
   }
   SetupChange change;
-  change.kind = SetupKind::ActuatorPreview;
-  change.previewTest = test;
-  change.previewMs = static_cast<actuator::Tick>(ms);
-  const String preview = String(test == Preview::Test::Valve ? "Klapp MOCK " : "UV MOCK ") +
-                         String(change.previewMs) + " ms";
+  change.kind = SetupKind::ActuatorTest;
+  change.actuatorTest = test;
+  change.actuatorMs = static_cast<actuator::Tick>(ms);
+  const String preview = String(test == Test::Valve ? "Klapp " : "UV ") +
+                         String(change.actuatorMs) + " ms";
   if (!stageSetup(std::move(change), preview)) {
     webServer.send(409, "application/json", "{\"error\":\"setup_or_job_pending\"}");
     return;
@@ -535,18 +541,10 @@ void handlePressureSettingsPost() {
   sendSetupStaged();
 }
 
-int readPressureRawAdc() {
-  uint32_t total = 0;
-  for (int sample = 0; sample < kPressureSampleCount; ++sample) {
-    total += static_cast<uint32_t>(analogRead(kPressureAdcPin));
-  }
-  return static_cast<int>(total / kPressureSampleCount);
-}
-
 void handlePressureTest() {
   pressureCalibration = pressureSettingsStore.load();
   const pressure::Reading reading =
-      pressure::convertSensorReading(readPressureRawAdc(), pressureCalibration, pressureSensorConfirmed);
+      pressure::convertSensorReading(actuators.readPressure(), pressureCalibration, pressureSensorConfirmed);
   JsonDocument document;
   document["status"] = reading.status;
   document["sample_count"] = kPressureSampleCount;
@@ -589,9 +587,10 @@ void handleState() {
 }
 
 const char* applySetupChange() {
-  if (staged.kind == SetupKind::ActuatorPreview) {
-    const auto result = actuatorPreview.startConfirmed(staged.previewTest, staged.previewMs, millis());
-    return result == actuator::Result::Accepted ? "lab3_mock_started" : "lab3_mock_refused";
+  if (staged.kind == SetupKind::ActuatorTest) {
+    const bool started = !jobInProgress() &&
+        actuators.startConfirmed(staged.actuatorTest, staged.actuatorMs);
+    return started ? "lab3_test_started" : "lab3_test_refused";
   }
   if (staged.kind == SetupKind::Pressure) {
     if (!pressureSettingsStore.save(staged.calibration)) return "storage_failed";
@@ -664,7 +663,6 @@ void serviceSetup(uint32_t now) {
 void networkTask(void*) {
   bool lastConnected = false;
   for (;;) {
-    actuatorPreview.update(millis());
     serviceSetup(millis());
     webServer.handleClient();
     if (accessPointActive) dnsServer.processNextRequest();
@@ -708,10 +706,10 @@ void networkTask(void*) {
 }
 
 void pollSerialStationBoundary() {
-  while (Serial.available()) {
+  for (int budget = 0; budget < 512 && Serial.available(); ++budget) {
     const char character = static_cast<char>(Serial.read());
     if (character == '\n' || character == '\r') {
-      if (!serialLine.isEmpty()) {
+      if (!discardSerialLine && !serialLine.isEmpty()) {
         if (serialLine.startsWith(kKeyCommand)) {
           const String value = serialLine.substring(sizeof(kKeyCommand) - 1);
           bool valid = !value.isEmpty() && value.length() < sizeof(LocalKey::value);
@@ -727,6 +725,12 @@ void pollSerialStationBoundary() {
             logLine("local key rejected");
           }
         } else {
+          JsonDocument command;
+          if (!deserializeJson(command, serialLine) &&
+              actuators.command(command, jobInProgress() || visibleApproval.load() != 0)) {
+            serialLine = "";
+            continue;
+          }
           const postoffice::PendingResult before = persistentState.pendingResult();
           if (displayImageJob.handleStationResult(persistentState, [&] {
                 return stationBridge.handleResultLine(serialLine, persistentState);
@@ -735,11 +739,15 @@ void pollSerialStationBoundary() {
             if (!before.present && after.present) logLine("local station result queued");
           }
         }
-        // Non-post-office JSON can be handed to the Lab 1 pump parser when
-        // the projects are merged. That hardware integration remains TODO.
-        serialLine = "";
       }
-    } else if (character >= 0x20 && serialLine.length() < 512) {
+      serialLine = "";
+      discardSerialLine = false;
+    } else if (!discardSerialLine) {
+      if (character < 0x20 || serialLine.length() >= 512) {
+        serialLine = "";
+        discardSerialLine = true;
+        continue;
+      }
       if (serialLine.isEmpty()) serialGeneration = keyTargetGeneration.load();
       serialLine += character;
     }
@@ -755,6 +763,8 @@ void setup() {
   // Default HWCDC TX ring is 256 bytes; logs plus a job line overflow it.
   Serial.setTxBufferSize(4096);
   Serial.begin(115200);
+  Serial.setTxTimeoutMs(50);
+  actuators.begin();
 
   wifiPreferences.begin("wifi", false);  // compatible with Lab 1 keys
   settingsStore.begin();
@@ -763,9 +773,6 @@ void setup() {
   stationBridge.begin();
   settings = settingsStore.load();
   pressureCalibration = pressureSettingsStore.load();
-  pinMode(kPressureAdcPin, INPUT);
-  analogReadResolution(12);
-  analogSetPinAttenuation(kPressureAdcPin, ADC_11db);
   postOfficeClient.begin(deviceId(), persistentState, stationBridge, POST_OFFICE_ROOT_CA,
                         &displayImageJob);
   postOfficeClient.configure(settings);
@@ -782,7 +789,7 @@ void setup() {
   webServer.on("/settings", HTTP_POST, handleSettingsPost);
   webServer.on("/state", HTTP_GET, handleState);
   webServer.on("/test/post-office", HTTP_POST, handlePostOfficeTest);
-  webServer.on("/lab3/preview", HTTP_POST, handleActuatorPreview);
+  webServer.on("/lab3/preview", HTTP_POST, handleActuatorTest);
   webServer.on("/pressure/settings", HTTP_GET, handlePressureSettingsGet);
   webServer.on("/pressure/settings", HTTP_POST, handlePressureSettingsPost);
   webServer.on("/test/pressure", HTTP_POST, handlePressureTest);
@@ -799,8 +806,22 @@ void setup() {
 void loop() {
   M5.update();
   if (M5.BtnA.wasHold()) setupRequested.store(true);
-  if (M5.BtnA.wasPressed()) pressedApproval = visibleApproval.load();
-  if (M5.BtnA.wasClicked() && pressedApproval != 0) clickedApproval.store(pressedApproval);
+  if (M5.BtnA.wasPressed()) {
+    pressedApproval = visibleApproval.load();
+    localClearTicket = actuators.localPress();
+  }
+  if (M5.BtnA.wasClicked()) {
+    if (pressedApproval != 0) clickedApproval.store(pressedApproval);
+    else if (localClearTicket && !visibleApproval.load()) actuators.localClick(localClearTicket);
+    pressedApproval = 0;
+    localClearTicket = 0;
+  }
+  actuators.service();
+  static bool alarmShown = false;
+  const bool alarm = strcmp(actuators.stateText(), "ALARM_LOCKED") == 0;
+  if (alarm && !alarmShown) showStatus("Alarm", "Check hardware; tap to clear");
+  if (!alarm && alarmShown) showStatus("Alarm cleared", "Check Station before restart");
+  alarmShown = alarm;
   pollSerialStationBoundary();
   displayImageJob.processPending(persistentState, localdisplay::render);
   // Future Lab 1 display/button and pump work remains on core 1.

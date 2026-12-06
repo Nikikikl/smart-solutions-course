@@ -293,3 +293,102 @@ versiooni laadimine ja lehe katsed päris Atomil on TODO. Andmehõivega
 jääb kinnitada ühine väljundiadapter ja alarmi käsitlus, samuti UV
 viik, juhtimistase, draiver, kaitseblokeering ning päris kestuse ülempiir.
 [Lähtekood](../../lab2/firmware/include/normal_actuator_preview.h).
+
+### NORMAL-i DA3 riistvaraliides 06.12.2026
+
+Ühise püsivara kandidaat on AtomS3R B1:34 (DHCP 192.168.1.21).
+Olemasolev NORMAL-i leht säilitab võrgu, Postkontori, LCD ja rõhu
+seaded. Atomi nupu lühivajutus kinnitab lehel esitatud üksikkatse.
+UV-d saab käivitada ainult selle kohaliku kinnitusega ja sõltumatu
+riistvaralise blokeeringu loal. Ülempiir tuleb kinnitatud seadmestusest.
+
+DA3 kasutab USB kaudu käske `dispense` (1–2000 ms), `stop` ja `stream`.
+Klapi väljund on G2, ADC sisend G5. ADC ajakava on 100 Hz, 12 bitti;
+iga proov on kaheksa lugemi keskmine. Mõõtmisread säilitavad väljad
+`t`, `adc`, `valve`, `seq`, `missed`. Klapi algus ja lõpp
+säilitavad `n` ja `ms`, taimeri lõpus lisandub `fw_us`. G5
+sumbuvus, rõhu kalibratsioon ja Lab 2 analoogskeem jäid samaks.
+USB `uv` ja `clear` ei käivita UV-d ega vabasta alarmi.
+
+Ühekordne 1 MHz riistvarataimer lülitab väljundid katkestuses välja.
+Kinnitatud komparaatori aktiivne front lülitab väljundid samuti välja
+ning lukustab uue käivituse. Vabastamine nõuab ohutut komparaatori
+taset ja uut lühivajutust Atomil. Alarm saadetakse USB kaudu uuesti kuni
+jaama kättesaamiskinnituseni. Jaam kasutab olemasolevat omandilukku ja
+seiskamisrada. Pärast Atomi alarmi vabastamist on jaamas vaja eraldi
+kohalikku taastamist. [Püsivara](../../lab2/firmware/src/normal_actuators.cpp).
+
+Jaamas lisa olemasolevale käivituskäsule `--atom-port <Atomi USB-port>`,
+kui Atom ja juhtmestik on kinnitatud. Jaam hoiab selle pordi enda käes ja
+eraldab DA3 sündmused Postkontori töödest ning nende kinnitustest.
+DA3 mõõteskriptid ja jaam taotlevad sama jadaseadme ainukasutust.
+Kasuta mõlemas sama seadmerada (macOS-is `/dev/cu.…`) ja vabasta
+jaama USB-port enne eraldi mõõteskripti käivitamist. Real-režiim nõuab selle USB-valiku kasutamisel jaamale
+värsket Atomi valmisolekuteadet.
+
+**Enne riistvarakatset.** Ühise NORMAL-i vaikekoostes on väljundid
+blokeeritud. Kinnita B1:34 ühendused, G2 relee aktiivne ja vooluta olek
+ning G5 ohutu ADC pinge. Andmehõivega tuleb kinnitada komparaatori skeem,
+lävi, hüsterees, ohutu 3,3 V loogikatase ja aktiivne front
+(G7 on kandidaat) ning UV viik (G6 on kandidaat), draiver,
+juhtimistase, sõltumatu blokeering ja lubatud põlemise ülempiir.
+USB, taimeri ja alarmi katsed teha enne koormuste kasutamist.
+Püsivara koostati arvutis ja seadmesse ei laaditud.
+
+### B1:34 NORMAL-i laadimine ja vastuvõtt 06.12.2026
+
+USB kaudu kinnitati MAC `B4:3A:45:BC:B1:34`, ESP32-S3 ja 8 MB flash.
+Secure Boot ja välkmälu krüptimine olid väljas. Postkontoril polnud
+laadimise eel ühtegi aegumata ootel ega töös olevat tööd. Kaks vana
+`claimed` kirjet olid aegunud. Atomi värske poll kinnitas, et seade oli vaba.
+
+Atomi partitsioonitabel kattus koostega. OTA valik näitas `app0`.
+Kirjutati ainult rakendus aadressile `0x10000` ja esptool kinnitas räsi.
+NVS-i, partitsioonitabelit, OTA valikut ega alglaadurit laadimine ei muutnud.
+Teist Atomi ei kasutatud.
+
+- USB käivitusteade `DA3_VALVE_V1` kinnitas `physical_outputs: false`.
+- Atom ühendas ASUS-e võrku `NarvaLab_2.4G` aadressiga `192.168.1.21`.
+- Atomi `/state` ja `/settings` näitasid `poll_ok_no_job`.
+  Postkontor registreeris uue käivituse heartbeat'i kell 14:27:18 EET.
+  HTTPS-aadress ja 5000 ms intervall säilisid, arendus-HTTP oli väljas.
+- Olemasolev leht, `/state` ja `/settings` vastasid HTTP 200.
+  Lehe HTML sisaldas klapi ja UV kestuse välju ning testinuppe.
+  Lähteseisus oli juhtväljade rühm blokeeritud. Testinuppe ei vajutatud.
+
+Klappi, UV-d, pumpa ja MG400-t ei käivitatud.
+
+### B1:34 G5 atmosfääril 06.12.2026
+
+AtomS3R B1:34 oli paigaldatud Andmehõive makettplaadile. USB
+seerianumber oli `B4:3A:45:BC:B1:34` ning NORMAL-i käivitusteade
+`DA3_VALVE_V1` näitas `physical_outputs: false`. DA3 olekuteated
+andsid `alarm: false` ja `ready: false`. Komparaatori katkestust
+ega alarmi rakendumist selle katsega ei kontrollitud.
+
+Kell 14:42 EET loeti G5 toorkoode atmosfäärile avatud rõhuandurilt
+seisva pumbaga. USB kaudu saadeti ainult `stream` sisse ja välja.
+Mõlemale käsule tuli kinnitus. 478 proovi 4,769 sekundiga, intervalli
+mediaan 10 ms (ligikaudu 100 Hz). Kõigil proovidel `valve=0` ja `missed=0`,
+järjenumbrid 0–477. Keskmine **1035,8 ADC**, mediaan **1036 ADC**,
+valimi standardhälve 2,47 ADC, vahemik **1028–1042 ADC**.
+
+| Varasem atmosfäärivaatlus | Tulemus | Võrdlus B1:34 näiduga |
+|---|---|---|
+| Raimo, 15.11, Lab 2 LM358N aste | G5 0,865 V multimeetril, opamp-baasjoone keskmine 978,4 ADC | B1:34 keskmine 57,4 koodi kõrgem. |
+| Denys, 04.12, Atom A0:18 | Mediaan 1004 ADC, vahemik 996–1009 ADC | B1:34 mediaan 32 koodi kõrgem. |
+| Denys, 05.12, süstlaharu ohutu oleku baasjoon | Keskmine 1025,1 ADC, vahemik 1006–1049 ADC | B1:34 keskmine 10,7 koodi kõrgem, kõik uued proovid varasemas vahemikus. |
+
+Need on eri katsete ADC toorkoodid. B1:34 pinget ega absoluutrõhku
+eraldi ei mõõdetud. Denysi 05.12 klapikatse kinnitas varasemal stendil
+süstlaharu avamise atmosfääri vooluta olekus. Siinses katses jäi klapp
+välja ning pumpa, UV-d ega MG400-t ei käivitatud.
+[Raimo analoogskeem](https://github.com/Dennel04/data-acquisition-course/blob/645981b/data-acquisition/lab2/docs/opamp_rebuild_2026-11-14.md)
+· [Lab 2 baasjoon](https://github.com/Dennel04/data-acquisition-course/blob/645981b/data-acquisition/lab2/docs/bench_session.md)
+· [Denysi 04.12 märkmik](https://github.com/Dennel04/data-acquisition-course/blob/645981b/data-acquisition/lab3/data/bench_2026-12-04/README.md)
+· [Denysi 05.12 mõõtmine](https://github.com/Dennel04/data-acquisition-course/blob/645981b/data-acquisition/lab3/data/safe_state_2026-12-05_160709/summary.csv).
+
+Pärast USB-lugemist registreeris Postkontor sama Atomi värske
+HTTPS-heartbeat'i kell 14:42:52 EET. Pollinguintervall oli 5000 ms.
+[Makettplaadi foto](evidence/atom-adc-2026-12-06/b134-makettplaat.png)
+· [ADC algread](evidence/atom-adc-2026-12-06/adc-g5.jsonl).

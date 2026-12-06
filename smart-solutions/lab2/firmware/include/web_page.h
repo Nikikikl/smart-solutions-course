@@ -43,9 +43,9 @@ button{margin:.4rem .4rem .4rem 0;padding:.5rem}.note{color:#555}.error{color:#a
 <p class="note">Simulatsioon. Päris väljundid on keelatud. Katse kinnitatakse Atomi nupuga seadistusvõrgus.</p>
 <fieldset id="lab3Controls" disabled>
 <label>Klapi impulss (1–2000 ms) <input id="lab3ValveMs" type="number" min="1" max="2000" value="20"></label>
-<button onclick="testLab3('valve', lab3ValveMs)">Testi klappi</button>
-<label>UV kestus (10–1000 ms, simulatsioon) <input id="lab3UvMs" type="number" min="10" max="1000" value="100"></label>
-<button onclick="testLab3('uv', lab3UvMs)">Testi UV-d</button>
+<button id="lab3ValveTest" onclick="testLab3('valve', lab3ValveMs)">Testi klappi</button>
+<label>UV kestus (ms) <span id="lab3UvLimit"></span> <input id="lab3UvMs" type="number" min="1"></label>
+<button id="lab3UvTest" onclick="testLab3('uv', lab3UvMs)">Testi UV-d</button>
 </fieldset>
 <p id="lab3Status" role="status" class="note"></p>
 <script>
@@ -63,8 +63,8 @@ async function showSave(response, status){
     const result=await (await fetch('/settings',{cache:'no-store'})).json();
     if(result.setup_request!==id){status.textContent='Request changed; review settings.'; return}
     if(result.setup_status==='pending')continue;
-    status.textContent=result.setup_status==='lab3_mock_started'
-      ?'Simulatsioon käivitatud · '+result.lab3_preview
+    status.textContent=result.setup_status==='lab3_test_started'
+      ?'Katse käivitatud · '+result.lab3_state
       :result.setup_status==='saved_wifi_restart'
       ?'Saved. Restart the Atom to apply Wi-Fi settings.'
       :result.setup_status==='saved'?'Saved.':result.setup_status;
@@ -73,7 +73,12 @@ async function showSave(response, status){
   status.textContent='Request expired.';
 }
 async function load(){try{const r=await fetch('/settings');const s=await r.json();
-setupToken=s.setup_token||'';lab3Controls.disabled=!setupToken;lab3Status.textContent=s.lab3_preview||'';ssid.value=s.ssid||'';serverUrl.value=s.server_url||'';pollMs.value=s.poll_interval_ms||1000;
+setupToken=s.setup_token||'';lab3Controls.disabled=!setupToken;lab3Status.textContent=s.lab3_state||'';
+lab3ValveMs.disabled=lab3ValveTest.disabled=!s.lab3_valve_available;
+lab3UvMs.disabled=lab3UvTest.disabled=!s.lab3_uv_available;
+lab3UvLimit.textContent=s.lab3_uv_available?'· kuni '+s.lab3_uv_max_ms+' ms':'· riistvara kinnitamata';
+if(s.lab3_uv_available)lab3UvMs.max=s.lab3_uv_max_ms;
+ssid.value=s.ssid||'';serverUrl.value=s.server_url||'';pollMs.value=s.poll_interval_ms||1000;
 devHttp.checked=!!s.dev_http;statusEl.textContent='Mode: '+s.wifi_mode+' · '+s.post_office_status;
 }catch(e){statusEl.textContent='Load failed: '+e.message;statusEl.className='error'}
 await loadPressure()}

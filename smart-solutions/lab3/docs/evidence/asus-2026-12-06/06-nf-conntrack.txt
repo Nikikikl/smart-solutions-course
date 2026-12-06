@@ -1,0 +1,1 @@
+ipv4 2 tcp 6 2397 ESTABLISHED src=192.168.1.21 dst=159.65.207.196 sport=51074 dport=443 src=159.65.207.196 dst=172.26.0.66 sport=443 dport=51074 [ASSURED] mark=0 iqprio=0 swaccel=2 hwaccel=0 use=7

@@ -13,7 +13,8 @@
     <path d="M348 193H280" stroke="#c2410c"/>
     <path d="M480 223V292" stroke-dasharray="6 4"/>
     <path d="M799 292V134" stroke="#c2410c" stroke-dasharray="6 4"/>
-    <path d="M366 321L252 389"/>
+    <path d="M368 223H316V392H252" stroke="#4d7c0f" stroke-dasharray="6 4"/>
+    <path d="M612 208H655V310H696" stroke="#4d7c0f"/>
     <path d="M480 376V340"/>
     <path d="M696 389L594 321"/>
   </g>
@@ -36,18 +37,20 @@
     <text x="42" y="266" font-weight="700">Labori LAN · 192.168.1.0/24</text>
     <g text-anchor="middle">
       <text x="161" y="100">Telefon · mobiilne andmeside<tspan x="161" dy="19">WG 10.77.31.3/32</tspan></text>
-      <text x="480" y="100">Droplet · privaatne WireGuard<tspan x="480" dy="19">WG 10.77.31.1/32</tspan></text>
-      <text x="799" y="100">Avalik HTTPS-postkontor<tspan x="799" dy="19">Eraldi teenusepiir dropletil</tspan></text>
+      <text x="480" y="94">Droplet · 159.65.207.196/20<tspan x="480" dy="15" font-size="12">WireGuard 10.77.31.1/32</tspan><tspan x="480" dy="15" font-size="12">UDP 51820</tspan></text>
+      <text x="799" y="100">Avalik HTTPS-postkontor<tspan x="799" dy="19">narva2.roboarena.org</tspan></text>
       <text x="166" y="188">Laborivõrgu lüüs<tspan x="166" dy="19" font-size="12">172.26.0.1 · WAN-võrk 172.26.0.0/23</tspan></text>
       <text x="480" y="181">ASUS RT-BE58U · WAN DHCP<tspan x="480" dy="17" font-size="12">WAN 172.26.0.66/23 · LAN 192.168.1.1/24</tspan><tspan x="480" dy="17" font-size="12">WG 10.77.31.2/32</tspan></text>
-      <text x="480" y="312">MacBook · 192.168.1.20/24<tspan x="480" dy="17" font-size="12">ASUS DHCP-reservatsioon</tspan></text>
-      <text x="799" y="312">AtomS3R · 192.168.1.21/24<tspan x="799" dy="17" font-size="12">ASUS DHCP-reservatsioon</tspan></text>
-      <text x="152" y="396">MG400 · 192.168.1.6/24<tspan x="152" dy="17" font-size="12">Staatiline, ootel kontroll</tspan></text>
-      <text x="480" y="404">Lauakaamera · USB</text>
+      <text x="480" y="312">MacBook · 192.168.1.20/24<tspan x="480" dy="17" font-size="12">ASUS DHCP · NarvaLab_5G</tspan></text>
+      <text x="799" y="312">AtomS3R · 192.168.1.21/24<tspan x="799" dy="17" font-size="12">ASUS DHCP · NarvaLab_2.4G</tspan></text>
+      <text x="152" y="396">MG400 · 192.168.1.6<tspan x="152" dy="17" font-size="12">Staatiline · ASUS-e LAN ootel</tspan></text>
+      <text x="480" y="404">Verbatim · USB, IP puudub</text>
       <text x="799" y="404">XIAO · USB, IP puudub</text>
       <text x="317" y="97" fill="#0369a1">WG</text>
       <text x="499" y="155" fill="#0369a1">WG</text>
-      <text x="528" y="276" fill="#0369a1">Jaama /32 · Wi-Fi</text>
+      <text x="552" y="276" fill="#0369a1">Jaama /32 · TCP 8443</text>
+      <text x="704" y="262" fill="#4d7c0f" font-size="12">2,4 GHz Wi-Fi</text>
+      <text x="274" y="352" fill="#4d7c0f" font-size="12">LAN ootel</text>
       <text x="868" y="212" fill="#c2410c" font-size="11">HTTPS polling üle WAN-i</text>
     </g>
   </g>

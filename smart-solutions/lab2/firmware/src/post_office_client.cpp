@@ -58,7 +58,8 @@ class ValidityCheckedClient : public WiFiClientSecure {
 };
 
 void logLine(const String& message) {
-  Serial.println("# POST " + message);
+  const String line = "# POST " + message + "\n";
+  Serial.write(reinterpret_cast<const uint8_t*>(line.c_str()), line.length());
 }
 
 // Gregorian civil date to Unix days, adapted from Howard Hinnant's public

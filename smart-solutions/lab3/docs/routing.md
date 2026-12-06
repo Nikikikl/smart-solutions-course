@@ -100,14 +100,58 @@ Avaliku aadressi vahemik `193.40.211.64–193.40.211.95` on RIPE NCC
 registris Tartu Ülikooli võrk `UT-211-64`.
 [RIPE RDAP kirje](https://rdap.db.ripe.net/ip/193.40.211.66).
 
-ASUS-e haldusvaates oli WAN `172.26.0.66`, samuti privaatne aadress.
-Atomi kohalik ja dropleti nähtud lähteaadress kinnitavad vähemalt üht
-lähteaadressi teisendust. Topoloogia põhjal on eeldatavad kohad ASUS-e
-LAN–WAN piir ja labori võrgu väljumine internetti. Selle päringu
-aadressi ASUS-e WAN-liiklusest eraldi ei mõõdetud, seega jääb
-teisenduste täpne arv kinnitamata. NAT-i ühendusolek seob välise
-TCP-ühenduse Atomi sisemise aadressi ja pordiga ning võimaldab vastuse
-tagasi suunata. [LAN- ja WAN-aadressid](network_plan.md#atoms3r-asus-e-võrgus-05122026).
+05.12.2026 oli ASUS-e haldusvaates WAN-i privaatne aadress `172.26.0.66`.
+Selle päeva vaatlus fikseeris avaliku lähteaadressi dropletis.
+[LAN- ja WAN-aadressid](network_plan.md#atoms3r-asus-e-võrgus-05122026).
+
+### ASUS-e ühendustabel 06.12.2026
+
+Kell 13:55 EET näitas ASUS-e vaate „System Log → Connections“
+tekstiväljavõte Atomi TCP-ühendusi dropleti aadressile `159.65.207.196:443`.
+Ühendus lähtepordiga `55402` oli olekus `ESTABLISHED`, pordid `55400` ja
+`55401` olekus `CLOSE`. Veerus `NATed Address` kuvati Atomi LAN-aadress
+`192.168.1.21` koos algse lähtepordiga. Väljavõttes puudusid WAN-is
+kasutatud lähteaadress ja port ning vastassuuna aadressi- ja pordipaarid.
+Allpool olev hilisem conntrack-kirje pärineb teisest TCP-ühendusest.
+
+### ASUS-e conntrack 06.12.2026
+
+Umbes kell 15:41 EET luges kasutaja ASUS RT-BE58U conntrack-tabelit
+ajutise, ainult LAN-ist lubatud SSH kaudu (TCP 2222).
+Pärast õnnestunud katset lülitas kasutaja ASUS-es SSH käsitsi välja.
+
+```
+grep 'src=192.168.1.21 dst=159.65.207.196' /proc/net/nf_conntrack
+```
+
+[Conntrack-kirje originaal](evidence/asus-2026-12-06/06-nf-conntrack.txt).
+
+| Conntracki suund | Lähteaadress ja port | Sihtaadress ja port |
+|---|---|---|
+| Algne suund | `192.168.1.21:51074` | `159.65.207.196:443` |
+| Vastassuund enne ASUS-e pöördteisendust | `159.65.207.196:443` | `172.26.0.66:51074` |
+
+**ASUS-es mõõdetud lähte-NAT.** Vastassuuna siht on ASUS-e WAN-aadress.
+See kinnitab, et ASUS teisendas Atomi lähteaadressi
+`192.168.1.21 → 172.26.0.66`. TCP lähteport `51074` jäi selles
+ühenduses samaks.
+
+**Kahekordse NAT-i järeldus.** 05.12 nägi dropleti Caddy Atomi
+HTTPS-pollingu lähteks avalikku `193.40.211.66`. Koos 06.12 ASUS-e
+kirjega toetab see sama teekonna kaheastmelist seletust
+`192.168.1.21 → 172.26.0.66 → 193.40.211.66`. Esimene teisendus on
+ASUS-e tabelis mõõdetud. Teine on järeldus, sest ASUS-e WAN-aadress
+on privaatne ja dropletini jõudis avalik aadress. Ülesvoolu NAT-seadet,
+selle pordiseost ja võimalikke vahesamme ei vaadeldud. Mõõtmised
+pärinevad eri päevade eri TCP-ühendustest.
+
+**Vastuse tagasitee.** Ülesvoolu NAT kasutab loodud ühenduse olekut, et
+suunata avalikule IP-le ja pordile saadetud vastus tagasi ASUS-e
+WAN-aadressile ja vastavale pordile. ASUS leiab oma tabelist vastassuuna
+kirje ning taastab vastuse sihiks Atomi LAN-aadressi ja algse pordi.
+06.12 kirje puhul on ASUS-e pöördteisendus
+`172.26.0.66:51074 → 192.168.1.21:51074`. Selleks ei ole vaja
+pordisuunamise reeglit.
 
 ## Kandidaatmarsruudid ja kontroll
 
@@ -127,16 +171,38 @@ teisendused. [VPN Fusioni eeltingimused](wireguard/README.md).
 
 ## Tahtlikult katkine marsruut
 
-- Ohutu katseplaan ja taastamisplaan: TODO
-- Muudetav marsruut: TODO
-- Ennustus enne muudatust: kui telefonilt eemaldada ainult `192.168.1.20/32`, kaob telefoni VPN-i tee jaamani. Jaama kohaliku võrgutee eeldused MG400-ni, dropleti avalik HTTPS ja tavainternet jäävad samaks.
-- Tegelik tulemus: TODO
-- Taastamise kontroll: TODO
+**Ennustus 06.12.2026 enne marsruudi muutmist.** Katse tehakse jaama
+simulatsioonis. Android kasutab mobiilset andmesidet (Wi-Fi väljas) ja
+WireGuard on sisse lülitatud. Muudetav kirje on ainult Androidi peer'i
+`AllowedIPs` siht `192.168.1.20/32`.
 
-Katse kandidaat on telefoni jaama /32 marsruut. Tee katse seisva ja
-keelatud robotiga ning eraldi haldusühendusega. Varunda telefoni profiil,
-eemalda sellelt ainult jaama /32 ning ennusta, et jaama leht kaob, aga
-avalik HTTPS ja kohalik jaam jäävad kättesaadavaks. Kontrolli tulemusi,
-taasta sama /32 ja korda positiivset ning VPN-ita negatiivset testi.
-Kui haldus või planeerimata teenus katkeb, taasta varundatud profiil ja
-peata katse. Tegelikud ajatemplid, teekond ja tulemus on TODO.
+- **Jaam ja robot.** Kirje eemaldamisel ei avane telefonis privaatne
+  jaam `https://192.168.1.20:8443/`. Jaama kohaliku LAN-i tee MG400-ni
+  jääb samaks. Pärisroboti juhtimine on kogu katse ajal blokeeritud.
+- **Avalik droplet ja internet.** `narva2.roboarena.org` avalik HTTPS ja
+  tavainternet jäävad mobiilside kaudu kättesaadavaks.
+- **Taastamine.** Enne muudatust säilita profiili algseis privaatselt.
+  Taasta täpselt sama `/32` kirje. Ootus on, et sama jaamaleht avaneb
+  uuesti üle WireGuardi, kasutades sama kliendisertifikaati. Ootamatu
+  mõju korral taasta kohe algseis.
+
+### Katse ja taastamine 06.12.2026
+
+Android kasutas 5G mobiilset andmesidet, Wi-Fi oli väljas ja WireGuard
+jäi katse ajal sisse. Jaam töötas simulatsioonis. Pärast algkontrolli
+eemaldati ainult telefoni peer'i `AllowedIPs`-ist `192.168.1.20/32`.
+ASUS-e ja dropleti seadistus jäid samaks. Pärisrobotit ei juhitud.
+
+| Kell (EET) | Vaatlus | Tõend |
+|---|---|---|
+| 13:17 | Privaatne jaam `https://192.168.1.20:8443/` avanes. | [Jaam enne muudatust](evidence/broken-route-2026-12-06/01-jaam-enne.png) |
+| 13:20 | Avatud jaamaleht näitas `hub unreachable`. | [Jaam pärast marsruudi eemaldamist](evidence/broken-route-2026-12-06/02-jaam-kattesaamatu.png) |
+| 13:20 | `example.com` avanes. | [Tavainternet](evidence/broken-route-2026-12-06/03-internet.png) |
+| 13:20 | Avalik Postkontor `https://narva2.roboarena.org/health` tagastas `ok: true`. | [Postkontori vastus](evidence/broken-route-2026-12-06/04-postkontor-health.png) |
+| 13:21 | Brauser näitas jaama aadressil viga `ERR_CONNECTION_ABORTED`. | [Brauseri veateade](evidence/broken-route-2026-12-06/05-brauseri-viga.png) |
+| 13:22 | Pärast sama `/32` taastamist avanes jaam uuesti. Hub näitas `SIM · ENABLED`. | [Jaam pärast taastamist](evidence/broken-route-2026-12-06/06-jaam-taastatud.png) |
+
+Ennustus pidas paika: jaama privaatne tee kadus, avalik Postkontor ja
+mobiilne internet jäid kättesaadavaks. Sama kirje taastamine taastas
+jaamaühenduse. Katsejaam peatati pärast katset, kui aktiivseid ühendusi
+enam ei olnud.

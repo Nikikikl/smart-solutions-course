@@ -25,6 +25,7 @@ from src.models import MessageValidationError, StationResult, parse_atom_message
 from src.ownership_model import (
     CompletionEvidence, Incident, Owner, OwnershipDenied, OwnershipModel, State, StepEvidence,
 )
+from src.serial_transport import run_serial_forever
 from src.station_adapter import StationAdapter
 from src.station_process_lock import StationProcessLock
 from src.station_store import StationJobStore
@@ -70,12 +71,35 @@ class MockGateway:
         self.hub_approve = None
         self.hold_until = None
         self.real_until = None
+        self.atom_required = False
+        self.atom_alarm = False
+        self.atom_ready_at = None
         self.catalog = Lab1LetterCatalog()
         if not self.catalog.supports("A"):
             raise ValueError("the Lab 1 letter catalog must contain A")
 
+    def atom_event(self, event):
+        with self.lock:
+            self.atom_alarm = event["alarm"]
+            self.atom_ready_at = self.clock() if event["ready"] and not self.atom_alarm else None
+            self.status()
+
+    def atom_ready(self):
+        return not self.atom_required or (
+            not self.atom_alarm and self.atom_ready_at is not None
+            and self.clock() - self.atom_ready_at < 3
+        )
+
     def status(self):
         snap = self.model.snapshot()
+        if (self.atom_alarm or (self.hub_real() and not self.atom_ready())) and snap.state in (
+                State.FREE, State.RESERVED, State.ACTIVE):
+            if self.grant and snap.state in (State.RESERVED, State.ACTIVE):
+                incident = Incident.ACTUATOR_ALARM if self.atom_alarm else Incident.CONNECTION_LOST
+                self.model.report_incident(self.grant, incident)
+            else:
+                self.model.block(expected_token=snap.token)
+            snap = self.model.snapshot()
         if self.grant and snap.state in (State.RESERVED, State.ACTIVE) and not self.camera_fresh():
             self.model.report_incident(self.grant, Incident.TABLE_CAMERA_LOST)
             snap = self.model.snapshot()
@@ -176,6 +200,8 @@ class MockGateway:
         with self.lock:
             snap = self.status()
             if action == "recover" and confirmation == str(snap.token):
+                if self.atom_alarm:
+                    raise OwnershipDenied("clear_alarm_locally_at_atom")
                 self._require_camera()
                 self.model.operator_clear(
                     expected_token=snap.token, operator_id="local-console",
@@ -195,6 +221,8 @@ class MockGateway:
                 return result
             elif (action == "real" and confirmation == str(snap.token)
                   and snap.state is State.FREE and self.hub_approve is not None):
+                if not self.atom_ready():
+                    raise OwnershipDenied("local_atom_not_ready")
                 self._require_camera()
                 self.hub_approve()
                 self.real_until = self.clock() + 60
@@ -402,6 +430,7 @@ def main():
     parser.add_argument("--tls-key", type=Path)
     parser.add_argument("--client-ca", type=Path)
     parser.add_argument("--operator-station", action="store_true", help="serve the Lab 1 view in VPN mode")
+    parser.add_argument("--atom-port", help="local NORMAL Atom USB port for actuator alarms and Lab 2 messages")
     parser.add_argument("--hub-root", type=Path, help="private copy of the CAD 3d-print directory")
     parser.add_argument("--real-cameras", action="store_true", help="open Lab 2 camera sources explicitly")
     parser.add_argument("--real-mg400-z-floor", type=float,
@@ -412,6 +441,13 @@ def main():
                         help="Lab 2 src.motion_watch output on this computer")
     add_source_args(parser)
     args = parser.parse_args()
+    if args.atom_port and args.xiao_port and (
+            Path(args.atom_port).resolve() == Path(args.xiao_port).resolve()
+            or Path(args.atom_port).name.removeprefix("cu.").removeprefix("tty.")
+            == Path(args.xiao_port).name.removeprefix("cu.").removeprefix("tty.")):
+        parser.error("--atom-port must differ from the XIAO port")
+    if args.atom_port and "://" in args.atom_port:
+        parser.error("--atom-port requires a local USB device")
     if args.real_mg400_z_floor is not None and args.hub_root is None:
         parser.error("--real-mg400-z-floor requires --hub-root")
     if args.latency_out is not None and args.real_mg400_z_floor is None:
@@ -454,13 +490,20 @@ def main():
                 mode = ("STATION REAL AFTER 'real FENCE'" if args.real_mg400_z_floor is not None
                         else "STATION DRY-RUN" if args.operator_station else "MOCK")
                 print(f"{mode} {'https' if tls else 'http'}://{bind}:{args.port}")
-                serve_console(server, app.extensions["lab3_simulation"])
+                serve_console(server, app.extensions["lab3_simulation"], atom_port=args.atom_port)
         finally:
             app.extensions["camera_registry"].stop_all()
 
 
-def serve_console(server, simulation):
+def serve_console(server, simulation, *, atom_port=None):
     stopped = Event()
+    atom = None
+    if atom_port:
+        simulation.atom_required = True
+        adapter = StationAdapter(simulation.post_store)
+        atom = Thread(target=run_serial_forever, args=(atom_port, 115200, adapter),
+                      kwargs={"on_actuator": simulation.atom_event, "stop": stopped}, daemon=True)
+        atom.start()
 
     def watch():
         while not stopped.wait(0.25):
@@ -502,6 +545,8 @@ def serve_console(server, simulation):
         server.shutdown()
         http.join()
         watchdog.join()
+        if atom is not None:
+            atom.join()
 
 
 if __name__ == "__main__":

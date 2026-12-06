@@ -187,11 +187,11 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Ruuter seadistatud: robot, jaam, Atom ja kaameramoodul on tema võrgus ja saavad iga kord sama aadressi. Ruuteri vaikimisi parool on vahetatud.
 - [ ] Labori 1 ja 2 asjad töötavad uues võrgus edasi: jaam liigutab robotit, Atom käib postkontoris ja sõnum paneb roboti tööle, kaamerad on jaama lehel.
 - [ ] Ruutimistabel loetud jaamas ja ruuteris, iga rea kohta üks lause. Kolm teekonda ennustatud ja siis mõõdetud.
-- [ ] NAT nähtud: mis aadressi pealt droplet sind näeb, ja miks see ei ole su jaama aadress.
+- [x] NAT nähtud: mis aadressi pealt droplet sind näeb, ja miks see ei ole su jaama aadress.
 - [x] Tunnel üleval ruuteri ja dropleti vahel. Tuleb pärast ruuteri taaskäivitust ise tagasi.
 - [ ] Telefon on tunnelis: jaama leht avaneb telefonist, mille WiFi on välja lülitatud, ja nupud liigutavad robotit.
 - [ ] Ilma tunnelita ei pääse jaamani ega robotini väljast keegi. Kontrollitud väljast.
-- [ ] Üks marsruut meelega katki tehtud: ennustus, mis lakkab töötamast, ja mis päriselt lakkas.
+- [x] Üks marsruut meelega katki tehtud: ennustus, mis lakkab töötamast, ja mis päriselt lakkas.
 - [ ] Latentsus mõõdetud: 30 vajutust labori võrgus ja 30 läbi tunneli.
 - [x] Mõlemad kaamerad läbi tunneli: viide, kaadrisagedus, ribalaius.
 - [ ] Ühenduse katkemine keset liigutust otsustatud, tehtud ja kolm korda läbi proovitud.
@@ -201,15 +201,21 @@ Dokumentatsiooni sünkroonimine ei täida neid kriteeriume.
 - [ ] Tellimus 06.11 failis `docs/bom.md`.
 - [ ] Repo ja arenduspäevik täidetud, tag `smart-solutions-lab3`.
 
-**Seis 05.12.2026.** Punkt 6 on täidetud: tunnel taastus kasutaja vaatluse
+**Seis 06.12.2026.** Punkt 6 on täidetud: tunnel taastus kasutaja vaatluse
 järgi hiljemalt 138 sekundiga. Punkt 11 on täidetud: mõlema VPN-kaamera
 viide, kaadrisagedus ja ribalaius on [mõõdetud ja võrreldud](docs/measurements.md#mõlemad-kaamerad-vpn-i-kaudu).
 MacBook ja Atom said ASUS-elt reserveeritud aadressid. Atom tegi edukalt
-HTTPS-pollingut ning dropletis fikseeriti selle lähteaadress.
-[Ruutimine ja NAT](docs/routing.md). Telefonis avanes Hub mobiilse
+HTTPS-pollingut. Punkt 5 on täidetud: Caddy nägi avalikku lähteaadressi
+ja ASUS-e conntrack kinnitas LAN–WAN lähte-NAT-i eri ühenduses.
+[Ühenduskirje ja NAT-i seletus](docs/routing.md#asus-e-conntrack-06122026).
+Telefonis avanes Hub mobiilse
 andmeside ja VPN-iga. VPN-ita jäi jaama leht suletuks. MG400 käsuraja
 ja katsed kinnitame [laboris](#allesjäänud-kohustuslikud-katsed).
-Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
+Punkt 9 on täidetud: [katkine marsruut ja taastamine](docs/routing.md#katse-ja-taastamine-06122026)
+vastasid ennustusele. Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
+Punktide 1–2 elektronjoonis ja ASUS-e seadetõendid on olemas.
+Paberjoonis valmib kodus ja MG400 ühendus ASUS-e LAN-i ootab stendi
+kokkupanekut. [Aadressiplaan ja ASUS-e tõendid](docs/network_plan.md#asus-e-seadistuse-tõendid-06122026).
 
 **KAARDISTA ISE — kuupäevad ja sinu enda sammud.**
 
@@ -219,7 +225,7 @@ Punkt 13 jääb [lõppseireks](#g-48-tunni-lõppseire).
 
 Punktinumbrid viitavad [ametliku kontrollnimekirja](#kontrollnimekiri)
 järjekorrale. Kasuta etappe töö korraldamiseks ja tõendite leidmiseks.
-Punktid 6 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#allesjäänud-kohustuslikud-katsed).
+Punktid 6, 9 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#allesjäänud-kohustuslikud-katsed).
 
 ### A. Inventuur ja aadressiplaan
 
@@ -245,13 +251,11 @@ Punktid 6 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#alle
   on kinnitatud. Seadista ülejäänud püsivad
   aadressid kinnitatud plaani järgi. Kontrolli Lab 1 ja 2 töövooge uues
   võrgus ohutuskokkuleppe järgi. Ennusta jaama teed robotini, dropletini
-  ja internetti ning võrdle ennustusi vaatlustega. Selgita, millist
-  lähteaadressi droplet näeb. NAT tähendab aadressi teisendamist võrgu piiril.
+  ja internetti ning võrdle ennustusi vaatlustega.
 - **Tõend ja failid.** Salvesta saladusteta ruuteriseadistus, mõlema
-  ruutimistabeli seletused, kolm ennustust koos mõõtetulemusega ning
-  NAT-i vaatlus ja selle allikas. Ennustused saab kirja panna enne katset.
-  Tabelite ja teekondade kinnitamine vajab päris võrku, NAT-i vaatlus
-  dropleti ligipääsu. [Aadressiplaan](docs/network_plan.md) ·
+  ruutimistabeli seletused ja kolm ennustust koos mõõtetulemusega.
+  NAT-i tõendid on Caddy vaatlus ja ASUS-e conntrack-kirje.
+  [Aadressiplaan](docs/network_plan.md) ·
   [Ruutimine ja NAT](docs/routing.md).
 
 ### C. WireGuard ja võrgu eraldus
@@ -261,10 +265,9 @@ Punktid 6 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#alle
   rollid ning lubatud teede kontrolli väljad.
 - **Järgmine töö.** Kinnita jaama marsruut ja tagasitee, jaama
   ligipääsupiir ning postkontori eralduse püsimine. Kontrolli ligipääsu
-  väljast ilma tunnelita. Pane enne
-  marsruudikatset kirja ennustus ja taastamisplaan. Seejärel võrdle
-  tulemust ennustusega ja kinnita taastumine. Telefoni jaama- ja
-  liikumiskatse eeldused on etapis D.
+  väljast ilma tunnelita. Tahtliku marsruudikatse tulemus ja taastamine
+  on kirjas [katsetõendites](docs/routing.md#katse-ja-taastamine-06122026).
+  Telefoni liikumiskatse eeldused on etapis D.
 - **Tõend ja failid.** Lisa võtmeteta tunneli skeem ja seadistuse ülevaade,
   taastumisaeg, välise ligipääsu kontroll ning marsruudikatse tulemus.
   Ligipääse ja taastamist saab kavandada võrguühenduseta. Katseteks on
@@ -316,8 +319,9 @@ Punktid 6 ja 11 on täidetud. Ülejäänud tööde järjestus on [allpool](#alle
   sündmuste puhver ja Atomi lehe plaan. Andmehõivega tuleb kokku leppida
   käsud, vahemikud ja elektriline liides. Tööriista katsed eeldavad
   kontrollitud sobivust ja nelja flantsinihet.
-- **Järgmine töö.** NORMAL-i olemasoleval lehel on klapi ja UV simulatsioon
-  koos Atomi nupu kinnitusega. Kooskõlasta Andmehõivega ja kontrolli
+- **Järgmine töö.** NORMAL-is on DA3 klapitaimer ning UV ja alarmi liides.
+  Väljundid ootavad elektriliste parameetrite kinnitamist.
+  Kooskõlasta Andmehõivega ja kontrolli
   laboris GPIO, relee, ISR ja LED-draiver. Kinnita süstlaharu ohutu vooluta olek,
   UV sõltumatu blokeering ja automaatne kustumine ka ühenduse kadumisel.
   UV aktiveerimine on kohalik, 405 nm kaitseprillidega ja läbipaistmatu
@@ -354,16 +358,15 @@ Esitamise tag kuulub lõplikule esitamisele.
 
 1. **Võrk ja kohalik töövoog (1–4).** Kinnita laboris MG400 staatiline
    aadress ja MacBooki tee robotini. Täienda skeemi kinnitatud aadressiga
-   ning lisa paberil aadressiplaan ja ASUS-e seadetõend. Kinnita koos
+   ning lisa paberil aadressiplaan. Kinnita koos
    õppejõuga USB-kaamera käsitlus aadressinõudes. Näita kohalikku jaama
    pärisliikumist ja ühte kontrollitud Lab 2 postkontori tööd uues võrgus.
    Jaama ja ASUS-e tabelid ning kaks avalikku jälitust on [valmis](docs/routing.md).
-2. **Ohutus ja telefoni ligipääs (7–9, 14).** Kõik liikmed loevad ja
+2. **Ohutus ja telefoni ligipääs (7–8, 14).** Kõik liikmed loevad ja
    kinnitavad [ohutuskokkuleppe](docs/safety.md#meeskonna-kinnitused).
    Enne Real-i kinnita tööriista ohutu Z ja lauakaamera vaade ning määra
    inimene hädastopi juurde. Proovi telefoni kaudu ohutut liikumist ja
-   kontrolli, et robot oleks väljast VPN-ita kättesaamatu. Tee prognoosiga
-   [taastatav marsruudikatse](docs/routing.md#tahtlikult-katkine-marsruut).
+   kontrolli, et robot oleks väljast VPN-ita kättesaamatu.
 3. **Liikumise mõõtmine ja katkestused (10, 12).** Kasuta sama ohutut
    liigutust 30 kohalikus ja 30 VPN-i katses ning arvuta kummagi seeria
    keskmine ja maksimum. Tee kolm eraldi VPN-i katkestust liikumise ajal,
@@ -380,9 +383,8 @@ Esitamise tag kuulub lõplikule esitamisele.
    Salvesta CSV, katkestused, kättesaadavus ja pikim katkestus.
    [Seirejuhend](docs/wireguard/README.md#48-tunni-seire-pärast-loa-saamist).
 
-Esitamiseks on veel vaja kinnitada NAT-i täpne teisenduste arv, kui
-WAN-i liiklustõend on saadaval (5), lisada 06.11 tellimuse tõend või
-otsus [BOM-i](docs/bom.md) (16) ning kinnitada lõplik esitamise tag (17).
+Esitamiseks on veel vaja lisada 06.11 tellimuse tõend või otsus
+[BOM-i](docs/bom.md) (16) ning kinnitada lõplik esitamise tag (17).
 
 ## Kiirstart ilma riistvarata
 
@@ -774,6 +776,50 @@ simulatsioon, mis nõuab Atomi nuppu. Läbisid 2 Stationi testi, 71 sihitud
 native-testi ja NORMAL-i koostamine. Seadmeid ei ühendatud.
 [Station](docs/wireguard/README.md#mg400-station-hub-simulatsioonis) ·
 [Atom](docs/atom_page.md#normal-i-klapi-ja-uv-simulatsioon-05122026).
+
+**06.12.2026 — ASUS-e seadistuse tõendid**
+
+Kasutaja esitas viis ASUS-e haldusvaate ekraanipilti. Codex lisas
+pildid ning kandis dokumentatsiooni DHCP, reservatsioonide, püsivara,
+tulemüüri, WAN ICMP ja pordisuunamise seisu. Paberjoonis ja MG400
+ühenduse kinnitus jäid ootele. [Ekraanipildid ja seadistus](docs/network_plan.md#asus-e-seadistuse-tõendid-06122026).
+
+**06.12.2026 — Tahtlikult katkine marsruut**
+
+Kasutaja tegi Androidis 5G kaudu katse jaama simulatsiooniga. Jaama
+`/32` eemaldamisel kadus privaatne ligipääs, avalik Postkontor ja
+internet töötasid edasi. Sama marsruudi taastamisel avanes jaam uuesti.
+Codex salvestas kuus ekraanipilti ja kellaajad. Punkt 9 on täidetud.
+[Katse ja taastamine](docs/routing.md#katse-ja-taastamine-06122026).
+
+**06.12.2026 — NORMAL-i DA3 riistvaraliides**
+
+Olemasolev NORMAL sai klapi riistvarataimeri, 100 Hz ADC ajakava
+ja alarmi edastuse Stationi omandilukule. Koostamine ja sihitud
+tarkvarakatsed läbisid. Väljundid jäävad elektriliste parameetrite
+kinnitamiseni blokeerituks. [Liides ja lahtised kinnitused](docs/atom_page.md#normal-i-da3-riistvaraliides-06122026).
+
+**06.12.2026 — B1:34 NORMAL-i laadimine**
+
+Kirjutati ainult Atomi rakendus. Pärast käivitust säilis ASUS-e aadress,
+HTTPS-polling töötas ja olemasolev klapi ning UV väljadega leht avanes.
+USB kinnitas blokeeritud füüsilised väljundid.
+[Laadimine ja vastuvõtt](docs/atom_page.md#b134-normal-i-laadimine-ja-vastuvõtt-06122026).
+
+**06.12.2026 — B1:34 ADC makettplaadil**
+
+Atmosfääril saadi G5-lt 478 proovi, keskmine 1035,8 ADC.
+DA3 andmevoog töötas ja Postkontor sai pärast lugemist heartbeat'i.
+Väljundid olid blokeeritud. [Mõõtmine, võrdlus ja foto](docs/atom_page.md#b134-g5-atmosfääril-06122026).
+
+**06.12.2026 — ASUS-e lähte-NAT**
+
+Kasutaja luges umbes kell 15:41 EET ASUS-e conntrack-kirje.
+Katse järel lülitas kasutaja ruuteris SSH käsitsi välja.
+See kinnitas Atomi lähteaadressi teisenduse LAN-ist WAN-i.
+Võrdlesime seda 05.12 Caddy avaliku lähteaadressiga ja selgitasime
+vastuste tagasiteed. Punkt 5 on täidetud.
+[Conntrack ja selgitus](docs/routing.md#asus-e-conntrack-06122026).
 
 ### Väljundid ja tulemused
 

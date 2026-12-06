@@ -208,7 +208,7 @@ def test_sensor_confirmation_is_ram_only_and_on_existing_page():
     source = (FW / "src/main.cpp").read_text()
     page = (FW / "include/web_page.h").read_text()
     assert "bool pressureSensorConfirmed = false" in source
-    assert "pressure::convertSensorReading(readPressureRawAdc(), pressureCalibration, pressureSensorConfirmed)" in source
+    assert "pressure::convertSensorReading(actuators.readPressure(), pressureCalibration, pressureSensorConfirmed)" in source
     assert 'webServer.arg("sensor_confirmed")' in source
     assert 'id="sensorConfirmed"' in page
     assert "f.set('sensor_confirmed',sensorConfirmed.checked?'1':'0')" in page

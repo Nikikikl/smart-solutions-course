@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import time
@@ -5,8 +6,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from private_station import VpnAccess, create_app
-from src.ownership_model import State
+from private_station import MockGateway, VpnAccess, create_app
+from src.ownership_model import Owner, OwnershipDenied, State
+from src.serial_transport import process_lines
+from src.station_adapter import StationAdapter
 from station_hub import WRITE
 
 
@@ -159,3 +162,59 @@ class StationRealTests(StationHubTests):
         self.assertEqual(self.post("/hub/jog_hold", {"axis": "x", "dir": 1}).status_code, 409)
         self.gateway.console("recover", str(self.gateway.status().token))
         self.assertFalse(self.hub.real_mode())     # recovery alone never resumes Real
+
+
+class StationAtomAlarmTests(unittest.TestCase):
+    def test_usb_alarm_stops_real_and_requires_local_recovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gateway = MockGateway(Path(tmp) / "station.sqlite", lambda: 100, lambda: True)
+            gateway.atom_required = True
+            gateway.console("recover", str(gateway.status().token))
+            stops = []
+            gateway.hub_real = lambda: not stops
+            gateway.hub_stop = lambda: stops.append("stop")
+            active = {"ev": "actuator_state", "alarm": False, "ready": True}
+            gateway.atom_event(active)
+            grant = gateway.model.reserve(Owner("cad-hub", "test", "cad-job"),
+                                          lease_seconds=10, sequence_seconds=30)
+            gateway.model.activate(grant)
+            gateway.grant = grant
+            alarm = {"ev": "alarm", "alarm": True, "ready": False, "boot": 12, "alarm_id": 1}
+            sample = {"t": 10, "adc": 1234, "valve": 0, "seq": 0, "missed": 0}
+            job = {"letter": "A", "session": "post-office", "seq": 1, "job_id": "job-1"}
+            emitted = []
+            process_lines(map(json.dumps, [alarm, sample, job]), StationAdapter(gateway.post_store),
+                          emit=lambda line: emitted.append(json.loads(line)),
+                          on_actuator=gateway.atom_event)
+            self.assertEqual(stops, ["stop"])
+            self.assertEqual(gateway.status().reason, "actuator_alarm")
+            self.assertEqual(emitted[0], {"cmd": "alarm_ack", "boot": 12, "alarm_id": 1})
+            self.assertEqual(emitted[1], {"station_ack": {"id": "job-1"}})
+            self.assertEqual(emitted[2]["post_office_result"]["reason"], "robot_not_enabled")
+            self.assertEqual(len(emitted), 3)
+            with self.assertRaisesRegex(OwnershipDenied, "clear_alarm_locally_at_atom"):
+                gateway.console("recover", str(gateway.status().token))
+            gateway.atom_event(active)
+            self.assertIs(gateway.status().state, State.UNCERTAIN)
+            gateway.console("recover", str(gateway.status().token))
+            self.assertIs(gateway.status().state, State.FREE)
+            self.assertFalse(gateway.hub_real())
+
+    def test_usb_status_timeout_stops_real_and_blocks_new_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            now = [100]
+            gateway = MockGateway(Path(tmp) / "station.sqlite", lambda: now[0], lambda: True)
+            gateway.atom_required = True
+            gateway.console("recover", str(gateway.status().token))
+            approvals = []
+            gateway.hub_approve = lambda: approvals.append("real")
+            gateway.hub_real = lambda: bool(approvals)
+            gateway.hub_stop = approvals.clear
+            with self.assertRaisesRegex(OwnershipDenied, "local_atom_not_ready"):
+                gateway.console("real", str(gateway.status().token))
+            gateway.atom_event({"ev": "actuator_state", "alarm": False, "ready": True})
+            gateway.console("real", str(gateway.status().token))
+            self.assertTrue(gateway.hub_real())
+            now[0] += 3
+            self.assertIs(gateway.status().state, State.BLOCKED)
+            self.assertFalse(gateway.hub_real())
